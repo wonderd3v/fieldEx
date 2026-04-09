@@ -1,0 +1,105 @@
+import axios from 'axios'
+
+export const api = axios.create({ baseURL: '/api/fieldex' })
+
+api.interceptors.request.use(config => {
+  const token = localStorage.getItem('token')
+  if (token) config.headers.Authorization = `Bearer ${token}`
+  return config
+})
+
+api.interceptors.response.use(
+  r => r,
+  err => {
+    if (err.response?.status === 401) {
+      localStorage.removeItem('token')
+      localStorage.removeItem('user')
+      window.location.href = '/login'
+    }
+    return Promise.reject(err)
+  }
+)
+
+// Auth
+export const login = (username: string, password: string) =>
+  api.post<{ accessToken: string; username: string; name: string; role: string }>('/auth/login', { username, password })
+
+export const getTenants = () =>
+  api.get<Tenant[]>('/auth/tenants')
+
+// Dashboard
+export const getDashboard = () =>
+  api.get<DashboardStats>('/dashboard')
+
+// PDVs
+export const getPdvs = () => api.get<Pdv[]>('/pdvs')
+export const createPdv = (data: Partial<Pdv>) => api.post<Pdv>('/pdvs', data)
+export const updatePdv = (id: number, data: Partial<Pdv>) => api.put(`/pdvs/${id}`, data)
+
+// Users
+export const getUsers = () => api.get<FieldUser[]>('/users')
+export const createUser = (data: Partial<FieldUser> & { password: string }) => api.post<FieldUser>('/users', data)
+
+// Products
+export const getProducts = () => api.get<Product[]>('/products')
+export const createProduct = (data: Partial<Product>) => api.post<Product>('/products', data)
+
+// Visits
+export const getVisits = (date?: string) => api.get<Visit[]>('/visits', { params: { date } })
+export const createVisit = (data: { userId: number; pointOfSaleId: number; surveyId?: number; plannedDate: string }) =>
+  api.post<Visit>('/visits', data)
+export const checkIn = (id: number, lat: number, lng: number) =>
+  api.post(`/visits/${id}/checkin`, { latitude: lat, longitude: lng })
+export const checkOut = (id: number, data: { latitude: number; longitude: number; notes?: string; perfectStoreScore?: number }) =>
+  api.post(`/visits/${id}/checkout`, data)
+
+// Surveys
+export const getSurveys = () => api.get<Survey[]>('/surveys')
+
+// Goals
+export const getGoals = () => api.get<Goal[]>('/goals')
+export const createGoal = (data: CreateGoalPayload) => api.post<Goal>('/goals', data)
+export const updateGoal = (id: number, data: Partial<Goal>) => api.put<Goal>(`/goals/${id}`, data)
+export const deleteGoal = (id: number) => api.delete(`/goals/${id}`)
+
+// Types
+export interface Tenant { id: number; name: string; slug: string; logoUrl?: string }
+export interface DashboardStats {
+  totalPdvs: number; visitsToday: number; visitsCompleted: number; visitsPending: number
+  visitsInProgress: number; visitsMissed: number; fieldTeamTotal: number; fieldTeamOnline: number
+  fieldTeamOffline: number; visitCompletionRate: number; avgPerfectStoreScore: number
+  weeklyTrend: { day: string; completed: number; missed: number; pending: number }[]
+  goals: { name: string; target: number; current: number; progress: number; type: string }[]
+}
+export interface Pdv {
+  id: number; name: string; code: string; address: string; city?: string; channel?: string
+  profile?: string; latitude?: number; longitude?: number; status: string
+  assignedUserId?: number; assignedUserName?: string; lastVisitAt?: string; lastScore?: number
+}
+export interface FieldUser {
+  id: number; name: string; email: string; username: string; role: string; status: string
+  phone?: string; isOnline: boolean; supervisorId?: number; supervisorName?: string
+  lastLoginAt?: string; todayVisits: number; todayCompleted: number
+}
+export interface Product {
+  id: number; name: string; code: string; barcode?: string; category?: string
+  brand?: string; suggestedPrice?: number; isActive: boolean; imageUrl?: string
+}
+export interface Visit {
+  id: number; userId: number; userName: string; pointOfSaleId: number; pdvName: string
+  pdvAddress: string; plannedDate: string; status: string; checkInAt?: string
+  checkOutAt?: string; score?: number; notes?: string
+}
+export interface Goal {
+  id: number; name: string; type: string; period: string
+  targetValue: number; currentValue: number; progressPercent: number
+  assignedUserName?: string; startDate: string; endDate: string; isActive: boolean
+}
+export interface CreateGoalPayload {
+  name: string; type: string; period: string; targetValue: number
+  userId?: number; startDate: string; endDate: string
+}
+export interface Survey {
+  id: number; name: string; description?: string; isActive: boolean; requiresPhoto: boolean
+  questions: { id: number; text: string; type: string; isRequired: boolean; order: number }[]
+}

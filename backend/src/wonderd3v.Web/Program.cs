@@ -1,0 +1,65 @@
+using System.Text;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
+using wonderd3v.Web.Configurations;
+
+var builder = WebApplication.CreateBuilder(args);
+
+var logger = Log.Logger = new LoggerConfiguration()
+  .Enrich.FromLogContext()
+  .WriteTo.Console()
+  .CreateLogger();
+
+logger.Information("Starting web host");
+
+builder.AddLoggerConfigs();
+
+var appLogger = new SerilogLoggerFactory(logger)
+    .CreateLogger<Program>();
+
+builder.Services.AddOptionConfigs(builder.Configuration, appLogger, builder);
+builder.Services.AddServiceConfigs(appLogger, builder);
+
+// JWT Auth
+var jwtKey = builder.Configuration["Jwt:Key"] ?? "fieldex-super-secret-key-change-in-prod-2024";
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+  .AddJwtBearer(options =>
+  {
+    options.TokenValidationParameters = new TokenValidationParameters
+    {
+      ValidateIssuer = true,
+      ValidateAudience = true,
+      ValidateLifetime = true,
+      ValidateIssuerSigningKey = true,
+      ValidIssuer = "fieldex",
+      ValidAudience = "fieldex",
+      IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey))
+    };
+  });
+builder.Services.AddAuthorization();
+
+builder.Services.AddCors(options =>
+{
+  options.AddDefaultPolicy(policy =>
+    policy.WithOrigins("http://localhost:5173", "http://localhost:3000")
+          .AllowAnyHeader()
+          .AllowAnyMethod()
+          .AllowCredentials());
+});
+
+builder.Services.AddFastEndpoints()
+                .SwaggerDocument(o => { o.ShortSchemaNames = true; });
+
+builder.AddServiceDefaults();
+
+var app = builder.Build();
+
+app.UseCors();
+app.UseAuthentication();
+app.UseAuthorization();
+
+await app.UseAppMiddlewareAndSeedDatabase();
+
+app.Run();
+
+public partial class Program { }
