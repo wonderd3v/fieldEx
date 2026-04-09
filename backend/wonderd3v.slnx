@@ -1,0 +1,30 @@
+<Solution>
+  <Configurations>
+    <Platform Name="Any CPU" />
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Folder Name="/Solution Items/">
+    <File Path=".editorconfig" />
+    <File Path="CleanArchitecture.nuspec" />
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Packages.props" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/wonderd3v.AspireHost/wonderd3v.AspireHost.csproj" />
+    <Project Path="src/wonderd3v.ServiceDefaults/wonderd3v.ServiceDefaults.csproj" />
+    <Project Path="src/wonderd3v.Core/wonderd3v.Core.csproj" />
+    <Project Path="src/wonderd3v.Infrastructure/wonderd3v.Infrastructure.csproj" />
+    <Project Path="src/wonderd3v.UseCases/wonderd3v.UseCases.csproj" />
+    <Project Path="src/wonderd3v.Web/wonderd3v.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/wonderd3v.FunctionalTests/wonderd3v.FunctionalTests.csproj">
+      <BuildDependency Project="src/wonderd3v.Web/wonderd3v.Web.csproj" />
+    </Project>
+    <Project Path="tests/wonderd3v.IntegrationTests/wonderd3v.IntegrationTests.csproj">
+      <BuildDependency Project="src/wonderd3v.Infrastructure/wonderd3v.Infrastructure.csproj" />
+    </Project>
+    <Project Path="tests/wonderd3v.UnitTests/wonderd3v.UnitTests.csproj" />
+  </Folder>
+</Solution>

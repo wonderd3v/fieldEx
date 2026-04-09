@@ -1,1 +1,10 @@
 .worktrees/
+.idea/
+.claude/
+backend/src/wonderd3v.Web/database.sqlite
+backend/src/wonderd3v.Web/log*.txt
+backend/**/bin/
+backend/**/obj/
+frontend/node_modules/
+frontend/dist/
+src/
