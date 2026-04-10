@@ -2,6 +2,12 @@ import axios from 'axios'
 
 export const api = axios.create({ baseURL: '/api/fieldex' })
 
+export const ROLE_LABELS: Record<string, string> = {
+  Director: 'Director',
+  Supervisor: 'Supervisor',
+  Promoter: 'Mercaderista',
+}
+
 api.interceptors.request.use(config => {
   const token = localStorage.getItem('token')
   if (token) config.headers.Authorization = `Bearer ${token}`

@@ -1,5 +1,6 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { clearAuth, getUser } from '../lib/auth'
+import { ROLE_LABELS } from '../lib/api'
 import {
   LayoutDashboard, Store, Users, Package, MapPin, ClipboardList,
   Target, Bell, Settings, Zap, LogOut, ChevronDown, Activity
@@ -91,7 +92,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               </div>
               <div className="flex-1 text-left min-w-0">
                 <p className="text-sm font-medium text-gray-900 truncate">{user?.name}</p>
-                <p className="text-xs text-gray-400 truncate">{user?.role}</p>
+                <p className="text-xs text-gray-400 truncate">{user?.role ? ROLE_LABELS[user.role] ?? user.role : ''}</p>
               </div>
               <ChevronDown size={14} className="text-gray-400 flex-shrink-0" />
             </button>

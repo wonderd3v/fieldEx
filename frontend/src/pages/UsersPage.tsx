@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { getUsers, type FieldUser } from '../lib/api'
+import { getUsers, type FieldUser, ROLE_LABELS } from '../lib/api'
 import { Search, Plus, Wifi, WifiOff } from 'lucide-react'
 import { useState } from 'react'
 import { clsx } from 'clsx'
@@ -48,9 +48,9 @@ export default function UsersPage() {
         <select value={roleFilter} onChange={e => setRoleFilter(e.target.value)}
           className="px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white text-gray-700">
           <option value="">Todos los roles</option>
-          <option value="Director">Director</option>
-          <option value="Supervisor">Supervisor</option>
-          <option value="Promoter">Promotor</option>
+          {['Director', 'Supervisor', 'Promoter'].map(r => (
+            <option key={r} value={r}>{ROLE_LABELS[r] ?? r}</option>
+          ))}
         </select>
       </div>
 
@@ -104,7 +104,7 @@ function UserCard({ user }: { user: FieldUser }) {
       </div>
 
       <div className="flex items-center gap-2 mb-4">
-        <span className={clsx('text-xs px-2.5 py-1 rounded-full font-medium', rc.color)}>{rc.label}</span>
+        <span className={clsx('text-xs px-2.5 py-1 rounded-full font-medium', rc.color)}>{ROLE_LABELS[user.role] ?? user.role}</span>
         {user.status !== 'Active' && (
           <span className="text-xs px-2.5 py-1 rounded-full bg-red-100 text-red-600 font-medium">Inactivo</span>
         )}
