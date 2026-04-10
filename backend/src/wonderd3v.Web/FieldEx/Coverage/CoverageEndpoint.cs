@@ -43,7 +43,7 @@ public class CoverageEndpoint(AppDbContext db) : EndpointWithoutRequest<List<Cov
       .GroupBy(v => v.PointOfSaleId)
       .ToDictionary(
         g => g.Key,
-        g => g.OrderByDescending(v => v.CheckOutAt).First().PerfectStoreScore
+        g => g.OrderByDescending(v => v.CheckOutAt ?? DateTimeOffset.MinValue).First().PerfectStoreScore
       );
 
     // Get assigned user names
