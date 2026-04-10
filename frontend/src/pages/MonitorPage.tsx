@@ -110,14 +110,30 @@ export default function MonitorPage() {
   })
 
   const handleEvent = useCallback((event: VisitStatusChangedEvent) => {
-    setIsConnected(true)
     // Update only the affected visit in the cache — no full refetch
-    qc.setQueryData<Visit[]>(['visits', today], prev =>
-      prev?.map(v => v.id === event.visitId ? { ...v, status: event.status, checkInAt: event.timestamp } : v) ?? prev
-    )
+    qc.setQueryData<Visit[]>(['visits', today], prev => {
+      if (!prev) return prev
+      const idx = prev.findIndex(v => v.id === event.visitId)
+      if (idx === -1) {
+        // Visit not in cache (created after initial fetch) — fall back to full refetch
+        qc.invalidateQueries({ queryKey: ['visits', today] })
+        return prev
+      }
+      return prev.map(v => {
+        if (v.id !== event.visitId) return v
+        const timestamps = event.status === 'InProgress'
+          ? { checkInAt: event.timestamp }
+          : { checkOutAt: event.timestamp }
+        return { ...v, status: event.status, ...timestamps }
+      })
+    })
   }, [qc, today])
 
-  useMonitorHub(handleEvent)
+  const handleConnectionChange = useCallback((connected: boolean) => {
+    setIsConnected(connected)
+  }, [])
+
+  useMonitorHub(handleEvent, handleConnectionChange)
 
   const mercaderistas = useMemo(
     () => users.filter(u => u.role === 'Promoter').map(u => deriveStatus(u, visits, pdvs)),

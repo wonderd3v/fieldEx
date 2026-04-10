@@ -13,9 +13,15 @@ export interface VisitStatusChangedEvent {
   timestamp: string
 }
 
-export function useMonitorHub(onEvent: (event: VisitStatusChangedEvent) => void) {
+export function useMonitorHub(
+  onEvent: (event: VisitStatusChangedEvent) => void,
+  onConnectionChange: (connected: boolean) => void,
+) {
   const onEventRef = useRef(onEvent)
   onEventRef.current = onEvent
+
+  const onConnectionChangeRef = useRef(onConnectionChange)
+  onConnectionChangeRef.current = onConnectionChange
 
   const connectionRef = useRef<HubConnection | null>(null)
 
@@ -31,7 +37,13 @@ export function useMonitorHub(onEvent: (event: VisitStatusChangedEvent) => void)
       onEventRef.current(event)
     })
 
-    connection.start().catch(err => console.error('SignalR connection error:', err))
+    connection.onclose(() => onConnectionChangeRef.current(false))
+    connection.onreconnecting(() => onConnectionChangeRef.current(false))
+    connection.onreconnected(() => onConnectionChangeRef.current(true))
+
+    connection.start()
+      .then(() => onConnectionChangeRef.current(true))
+      .catch(err => console.error('SignalR connection error:', err))
     connectionRef.current = connection
 
     return () => {
