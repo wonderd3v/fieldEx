@@ -5,9 +5,9 @@ import { useState } from 'react'
 import { clsx } from 'clsx'
 
 const ROLE_CONFIG = {
-  Director: { label: 'Director', color: 'bg-purple-100 text-purple-700' },
-  Supervisor: { label: 'Supervisor', color: 'bg-indigo-100 text-indigo-700' },
-  Promoter: { label: 'Promotor', color: 'bg-sky-100 text-sky-700' },
+  Director: { color: 'bg-purple-100 text-purple-700' },
+  Supervisor: { color: 'bg-indigo-100 text-indigo-700' },
+  Promoter: { color: 'bg-sky-100 text-sky-700' },
 }
 
 export default function UsersPage() {
