@@ -43,6 +43,7 @@ public class CustomWebApplicationFactory<TProgram> : WebApplicationFactory<TProg
         //{
         // Seed the database with test data.
         SeedData.PopulateTestDataAsync(db).Wait();
+        FieldExSeedData.SeedAsync(db).Wait();
         //}
       }
       catch (Exception ex)
