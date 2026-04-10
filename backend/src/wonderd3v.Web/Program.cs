@@ -35,6 +35,16 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
       ValidAudience = "fieldex",
       IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey))
     };
+    options.Events = new JwtBearerEvents
+    {
+      OnMessageReceived = ctx =>
+      {
+        var token = ctx.Request.Query["access_token"];
+        if (!string.IsNullOrEmpty(token) && ctx.Request.Path.StartsWithSegments("/hubs"))
+          ctx.Token = token;
+        return Task.CompletedTask;
+      }
+    };
   });
 builder.Services.AddAuthorization();
 
@@ -50,6 +60,8 @@ builder.Services.AddCors(options =>
 builder.Services.AddFastEndpoints()
                 .SwaggerDocument(o => { o.ShortSchemaNames = true; });
 
+builder.Services.AddSignalR();
+
 builder.AddServiceDefaults();
 
 var app = builder.Build();
@@ -59,6 +71,8 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 await app.UseAppMiddlewareAndSeedDatabase();
+
+app.MapHub<wonderd3v.Web.FieldEx.Monitor.FieldMonitorHub>("/hubs/monitor");
 
 app.Run();
 

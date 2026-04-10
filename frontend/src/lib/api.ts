@@ -2,6 +2,12 @@ import axios from 'axios'
 
 export const api = axios.create({ baseURL: '/api/fieldex' })
 
+export const ROLE_LABELS: Record<string, string> = {
+  Director: 'Director',
+  Supervisor: 'Supervisor',
+  Promoter: 'Mercaderista',
+}
+
 api.interceptors.request.use(config => {
   const token = localStorage.getItem('token')
   if (token) config.headers.Authorization = `Bearer ${token}`
@@ -102,4 +108,19 @@ export interface CreateGoalPayload {
 export interface Survey {
   id: number; name: string; description?: string; isActive: boolean; requiresPhoto: boolean
   questions: { id: number; text: string; type: string; isRequired: boolean; order: number }[]
+}
+
+// Coverage
+export const getCoverage = () => api.get<CoverageRecord[]>('/coverage')
+
+export interface CoverageRecord {
+  pdvId: number
+  pdvName: string
+  pdvCode: string
+  channel: string
+  city: string
+  assignedUserName: string | null
+  lastVisitDate: string | null
+  daysSinceVisit: number | null
+  lastScore: number | null
 }

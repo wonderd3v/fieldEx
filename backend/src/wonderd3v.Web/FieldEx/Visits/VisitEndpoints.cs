@@ -1,6 +1,8 @@
 using System.Security.Claims;
+using Microsoft.AspNetCore.SignalR;
 using wonderd3v.Core.FieldExAggregate;
 using wonderd3v.Infrastructure.Data;
+using wonderd3v.Web.FieldEx.Monitor;
 
 namespace wonderd3v.Web.FieldEx.Visits;
 
@@ -62,33 +64,48 @@ public class CreateVisitEndpoint(AppDbContext db) : Endpoint<CreateVisitRequest,
   }
 }
 
-public class CheckInEndpoint(AppDbContext db) : Endpoint<CheckInRequest>
+public class CheckInEndpoint(AppDbContext db, IHubContext<FieldMonitorHub> hub) : Endpoint<CheckInRequest>
 {
   public override void Configure() { Post("/api/fieldex/visits/{id}/checkin"); Claims("tenantId"); }
   public override async Task HandleAsync(CheckInRequest req, CancellationToken ct)
   {
     var tenantId = int.Parse(User.FindFirst("tenantId")!.Value);
     var id = Route<int>("id");
-    var visit = await db.Visits.FirstOrDefaultAsync(v => v.Id == id && v.TenantId == tenantId, ct);
+    var visit = await db.Visits
+      .Include(v => v.User)
+      .Include(v => v.PointOfSale)
+      .FirstOrDefaultAsync(v => v.Id == id && v.TenantId == tenantId, ct);
     if (visit == null) { await SendNotFoundAsync(ct); return; }
+
     visit.Status = VisitStatus.InProgress;
     visit.CheckInAt = DateTimeOffset.UtcNow;
     visit.CheckInLatitude = req.Latitude;
     visit.CheckInLongitude = req.Longitude;
     await db.SaveChangesAsync(ct);
+
+    await hub.Clients.All.SendAsync("VisitStatusChanged", new VisitStatusChangedEvent(
+      visit.Id, visit.UserId, visit.User?.Name ?? "",
+      visit.PointOfSaleId, visit.PointOfSale?.Name ?? "",
+      "InProgress", req.Latitude, req.Longitude, DateTimeOffset.UtcNow
+    ), ct);
+
     await SendNoContentAsync(ct);
   }
 }
 
-public class CheckOutEndpoint(AppDbContext db) : Endpoint<CheckOutRequest>
+public class CheckOutEndpoint(AppDbContext db, IHubContext<FieldMonitorHub> hub) : Endpoint<CheckOutRequest>
 {
   public override void Configure() { Post("/api/fieldex/visits/{id}/checkout"); Claims("tenantId"); }
   public override async Task HandleAsync(CheckOutRequest req, CancellationToken ct)
   {
     var tenantId = int.Parse(User.FindFirst("tenantId")!.Value);
     var id = Route<int>("id");
-    var visit = await db.Visits.FirstOrDefaultAsync(v => v.Id == id && v.TenantId == tenantId, ct);
+    var visit = await db.Visits
+      .Include(v => v.User)
+      .Include(v => v.PointOfSale)
+      .FirstOrDefaultAsync(v => v.Id == id && v.TenantId == tenantId, ct);
     if (visit == null) { await SendNotFoundAsync(ct); return; }
+
     visit.Status = VisitStatus.Completed;
     visit.CheckOutAt = DateTimeOffset.UtcNow;
     visit.CheckOutLatitude = req.Latitude;
@@ -106,6 +123,13 @@ public class CheckOutEndpoint(AppDbContext db) : Endpoint<CheckOutRequest>
     if (pdv != null) pdv.LastVisitAt = DateTimeOffset.UtcNow;
 
     await db.SaveChangesAsync(ct);
+
+    await hub.Clients.All.SendAsync("VisitStatusChanged", new VisitStatusChangedEvent(
+      visit.Id, visit.UserId, visit.User?.Name ?? "",
+      visit.PointOfSaleId, visit.PointOfSale?.Name ?? "",
+      "Completed", req.Latitude, req.Longitude, DateTimeOffset.UtcNow
+    ), ct);
+
     await SendNoContentAsync(ct);
   }
 }

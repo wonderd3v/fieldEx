@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-**FieldEx** — a field sales management SaaS (Involves Stage competitor) for tracking promotors, points of sale (PDVs), visits, surveys, goals, and products. Multi-tenant architecture with role-based access (Director, Supervisor, Promotor).
+**FieldEx** — a field sales management SaaS (Involves Stage competitor) for tracking mercaderistas, points of sale (PDVs), visits, surveys, goals, and products. Multi-tenant architecture with role-based access (Director, Supervisor, Mercaderista).
 
 ## Commands
 
@@ -80,7 +80,7 @@ frontend/src/
 
 - `admin` / `123456` — Director
 - `carlos.martinez` / `123456` — Supervisor
-- `ana.rodriguez` / `123456` — Promotor
+- `ana.rodriguez` / `123456` — Mercaderista
 
 ## Planned Next Features
 
