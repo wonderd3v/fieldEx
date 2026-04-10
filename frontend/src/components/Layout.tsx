@@ -3,7 +3,7 @@ import { clearAuth, getUser } from '../lib/auth'
 import { ROLE_LABELS } from '../lib/api'
 import {
   LayoutDashboard, Store, Users, Package, MapPin, ClipboardList,
-  Target, Bell, Settings, Zap, LogOut, ChevronDown, Activity
+  Target, Bell, Settings, Zap, LogOut, ChevronDown, Activity, Radio, BarChart2
 } from 'lucide-react'
 import { clsx } from 'clsx'
 import { useState } from 'react'
@@ -14,6 +14,8 @@ const NAV = [
   { label: 'Equipo de campo', icon: Users, to: '/users' },
   { label: 'Productos', icon: Package, to: '/products' },
   { label: 'Visitas', icon: MapPin, to: '/visits' },
+  { label: 'Monitor de campo', icon: Radio, to: '/monitor' },
+  { label: 'Cobertura', icon: BarChart2, to: '/coverage' },
   { label: 'Encuestas', icon: ClipboardList, to: '/surveys' },
   { label: 'Metas', icon: Target, to: '/goals' },
   { label: 'Alertas', icon: Bell, to: '/alerts' },

@@ -9,6 +9,7 @@ import PdvsPage from './pages/PdvsPage'
 import UsersPage from './pages/UsersPage'
 import ProductsPage from './pages/ProductsPage'
 import VisitsPage from './pages/VisitsPage'
+import CoveragePage from './pages/CoveragePage'
 
 const qc = new QueryClient({ defaultOptions: { queries: { staleTime: 30000, retry: 1 } } })
 
@@ -42,6 +43,7 @@ function AppRoutes() {
       <Route path="/users" element={<RequireTenant><Layout><UsersPage /></Layout></RequireTenant>} />
       <Route path="/products" element={<RequireTenant><Layout><ProductsPage /></Layout></RequireTenant>} />
       <Route path="/visits" element={<RequireTenant><Layout><VisitsPage /></Layout></RequireTenant>} />
+      <Route path="/coverage" element={<RequireTenant><Layout><CoveragePage /></Layout></RequireTenant>} />
       <Route path="/surveys" element={<RequireTenant><Layout><Placeholder title="Encuestas" /></Layout></RequireTenant>} />
       <Route path="/goals" element={<RequireTenant><Layout><Placeholder title="Metas" /></Layout></RequireTenant>} />
       <Route path="/alerts" element={<RequireTenant><Layout><Placeholder title="Alertas" /></Layout></RequireTenant>} />

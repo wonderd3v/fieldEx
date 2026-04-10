@@ -109,3 +109,18 @@ export interface Survey {
   id: number; name: string; description?: string; isActive: boolean; requiresPhoto: boolean
   questions: { id: number; text: string; type: string; isRequired: boolean; order: number }[]
 }
+
+// Coverage
+export const getCoverage = () => api.get<CoverageRecord[]>('/coverage')
+
+export interface CoverageRecord {
+  pdvId: number
+  pdvName: string
+  pdvCode: string
+  channel: string
+  city: string
+  assignedUserName?: string
+  lastVisitDate?: string
+  daysSinceVisit?: number
+  lastScore?: number
+}
