@@ -1,3 +1,4 @@
+.env
 .worktrees/
 .idea/
 .claude/

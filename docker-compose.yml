@@ -1,0 +1,36 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: fieldex-db
+    environment:
+      POSTGRES_DB: fieldex
+      POSTGRES_USER: fieldex
+      POSTGRES_PASSWORD: fieldex_dev_pass
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fieldex -d fieldex"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: fieldex-api
+    ports:
+      - "5000:5000"
+    environment:
+      ASPNETCORE_URLS: "http://+:5000"
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__DefaultConnection: "Host=db;Port=5432;Database=fieldex;Username=fieldex;Password=fieldex_dev_pass"
+      Jwt__Key: "fieldex-super-secret-key-change-in-prod-2024"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:
