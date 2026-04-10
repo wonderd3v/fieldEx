@@ -1,0 +1,201 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { getVisits, getUsers, getPdvs, ROLE_LABELS, type Visit, type FieldUser, type Pdv } from '../lib/api'
+import { useState, useCallback } from 'react'
+import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet'
+import L from 'leaflet'
+import { RefreshCw, Wifi, WifiOff } from 'lucide-react'
+import { clsx } from 'clsx'
+import { useMonitorHub, type VisitStatusChangedEvent } from '../hooks/useMonitorHub'
+
+// Fix Leaflet default icons (same fix as PdvsPage)
+delete (L.Icon.Default.prototype as unknown as Record<string, unknown>)._getIconUrl
+L.Icon.Default.mergeOptions({
+  iconRetinaUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
+  iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
+  shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
+})
+
+type MercaderistaStatus = 'CheckedIn' | 'Scheduled' | 'Overdue' | 'Offline'
+
+interface MercaderistaState {
+  user: FieldUser
+  status: MercaderistaStatus
+  pdvName?: string
+  latitude?: number
+  longitude?: number
+  lastEventAt?: string
+}
+
+const STATUS_CONFIG: Record<MercaderistaStatus, { label: string; color: string; markerColor: string }> = {
+  CheckedIn: { label: 'En tienda',   color: 'bg-emerald-100 text-emerald-700', markerColor: '#10b981' },
+  Scheduled: { label: 'Programado',  color: 'bg-sky-100 text-sky-700',         markerColor: '#0ea5e9' },
+  Overdue:   { label: 'Atrasado',    color: 'bg-amber-100 text-amber-700',     markerColor: '#f59e0b' },
+  Offline:   { label: 'Sin visitas', color: 'bg-gray-100 text-gray-600',       markerColor: '#9ca3af' },
+}
+
+function makeMarker(color: string) {
+  return L.divIcon({
+    className: '',
+    html: `<div style="width:14px;height:14px;border-radius:50%;background:${color};border:2px solid white;box-shadow:0 1px 4px rgba(0,0,0,0.4)"></div>`,
+    iconSize: [14, 14],
+    iconAnchor: [7, 7],
+  })
+}
+
+function deriveStatus(user: FieldUser, visits: Visit[], pdvs: Pdv[]): MercaderistaState {
+  const userVisits = visits.filter(v => v.userId === user.id)
+  const inProgress = userVisits.find(v => v.status === 'InProgress')
+
+  if (inProgress) {
+    const pdv = pdvs.find(p => p.id === inProgress.pointOfSaleId)
+    return {
+      user,
+      status: 'CheckedIn',
+      pdvName: inProgress.pdvName,
+      latitude: pdv?.latitude,
+      longitude: pdv?.longitude,
+      lastEventAt: inProgress.checkInAt,
+    }
+  }
+
+  const scheduled = userVisits.find(v => v.status === 'Scheduled')
+  if (scheduled) {
+    const pdv = pdvs.find(p => p.id === scheduled.pointOfSaleId)
+    const plannedMs = new Date(scheduled.plannedDate + 'T09:00:00').getTime()
+    const isOverdue = Date.now() - plannedMs > 30 * 60 * 1000
+    return {
+      user,
+      status: isOverdue ? 'Overdue' : 'Scheduled',
+      pdvName: scheduled.pdvName,
+      latitude: pdv?.latitude,
+      longitude: pdv?.longitude,
+      lastEventAt: scheduled.plannedDate,
+    }
+  }
+
+  return { user, status: 'Offline' }
+}
+
+export default function MonitorPage() {
+  const today = new Date().toISOString().slice(0, 10)
+  const qc = useQueryClient()
+  const [isConnected, setIsConnected] = useState(false)
+
+  const { data: visits = [], refetch: refetchVisits } = useQuery({
+    queryKey: ['visits', today],
+    queryFn: () => getVisits(today).then(r => r.data),
+  })
+
+  const { data: users = [] } = useQuery({
+    queryKey: ['users'],
+    queryFn: () => getUsers().then(r => r.data),
+  })
+
+  const { data: pdvs = [] } = useQuery({
+    queryKey: ['pdvs'],
+    queryFn: () => getPdvs().then(r => r.data),
+  })
+
+  const handleEvent = useCallback((_event: VisitStatusChangedEvent) => {
+    setIsConnected(true)
+    qc.invalidateQueries({ queryKey: ['visits', today] })
+  }, [qc, today])
+
+  useMonitorHub(handleEvent)
+
+  const mercaderistas = users
+    .filter(u => u.role === 'Promoter')
+    .map(u => deriveStatus(u, visits, pdvs))
+
+  const handleRefresh = () => {
+    refetchVisits()
+    qc.invalidateQueries({ queryKey: ['users'] })
+    qc.invalidateQueries({ queryKey: ['pdvs'] })
+  }
+
+  const mappable = mercaderistas.filter(m => m.latitude != null && m.longitude != null)
+  const center: [number, number] = [18.486, -69.931] // Santo Domingo
+
+  return (
+    <div className="flex h-full">
+      {/* Sidebar */}
+      <div className="w-80 flex-shrink-0 bg-white border-r border-gray-100 flex flex-col">
+        <div className="px-4 py-4 border-b border-gray-100 flex items-center justify-between">
+          <div>
+            <h1 className="font-bold text-gray-900">Monitor de campo</h1>
+            <p className="text-xs text-gray-400">{mercaderistas.length} {ROLE_LABELS['Promoter']}s hoy</p>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className={clsx('flex items-center gap-1 text-xs', isConnected ? 'text-emerald-600' : 'text-gray-400')}>
+              {isConnected ? <Wifi size={12} /> : <WifiOff size={12} />}
+              {isConnected ? 'Live' : 'Offline'}
+            </span>
+            <button
+              onClick={handleRefresh}
+              className="p-1.5 rounded-lg hover:bg-gray-100 text-gray-500 transition"
+              title="Actualizar"
+            >
+              <RefreshCw size={14} />
+            </button>
+          </div>
+        </div>
+
+        <div className="flex-1 overflow-y-auto divide-y divide-gray-50">
+          {mercaderistas.map(m => {
+            const cfg = STATUS_CONFIG[m.status]
+            return (
+              <div key={m.user.id} className="px-4 py-3 hover:bg-gray-50 transition">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="font-medium text-gray-900 text-sm truncate">{m.user.name}</p>
+                    {m.pdvName && (
+                      <p className="text-xs text-gray-500 truncate mt-0.5">{m.pdvName}</p>
+                    )}
+                  </div>
+                  <span className={clsx('flex-shrink-0 text-xs px-2 py-1 rounded-full font-medium', cfg.color)}>
+                    {cfg.label}
+                  </span>
+                </div>
+              </div>
+            )
+          })}
+          {mercaderistas.length === 0 && (
+            <div className="px-4 py-8 text-center text-gray-400 text-sm">
+              No hay {ROLE_LABELS['Promoter']}s programados hoy.
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Map */}
+      <div className="flex-1">
+        <MapContainer center={center} zoom={12} style={{ height: '100%', width: '100%' }}>
+          <TileLayer
+            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+          />
+          {mappable.map(m => {
+            const cfg = STATUS_CONFIG[m.status]
+            return (
+              <Marker
+                key={m.user.id}
+                position={[m.latitude!, m.longitude!]}
+                icon={makeMarker(cfg.markerColor)}
+              >
+                <Popup>
+                  <div className="text-sm">
+                    <p className="font-semibold">{m.user.name}</p>
+                    {m.pdvName && <p className="text-gray-600">{m.pdvName}</p>}
+                    <span className={clsx('inline-block mt-1 text-xs px-2 py-0.5 rounded-full font-medium', cfg.color)}>
+                      {cfg.label}
+                    </span>
+                  </div>
+                </Popup>
+              </Marker>
+            )
+          })}
+        </MapContainer>
+      </div>
+    </div>
+  )
+}
