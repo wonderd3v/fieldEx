@@ -14,8 +14,8 @@ const NAV = [
   { label: 'Equipo de campo', icon: Users, to: '/users' },
   { label: 'Productos', icon: Package, to: '/products' },
   { label: 'Visitas', icon: MapPin, to: '/visits' },
-  { label: 'Monitor de campo', icon: Radio, to: '/monitor' },
-  { label: 'Cobertura', icon: BarChart2, to: '/coverage' },
+  { label: 'Monitor de campo', icon: Radio, to: '/monitor', roles: ['Director', 'Supervisor'] },
+  { label: 'Cobertura', icon: BarChart2, to: '/coverage', roles: ['Director', 'Supervisor'] },
   { label: 'Encuestas', icon: ClipboardList, to: '/surveys' },
   { label: 'Metas', icon: Target, to: '/goals' },
   { label: 'Alertas', icon: Bell, to: '/alerts' },
@@ -57,7 +57,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 
         {/* Nav */}
         <nav className="flex-1 px-3 py-4 space-y-0.5 overflow-y-auto">
-          {NAV.map(({ label, icon: Icon, to }) => {
+          {NAV.filter(item => !item.roles || item.roles.includes(user?.role ?? '')).map(({ label, icon: Icon, to }) => {
             const active = location.pathname === to || location.pathname.startsWith(to + '/')
             return (
               <Link

@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { getVisits, getUsers, getPdvs, ROLE_LABELS, type Visit, type FieldUser, type Pdv } from '../lib/api'
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useMemo } from 'react'
 import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet'
 import L from 'leaflet'
 import { RefreshCw, Wifi, WifiOff } from 'lucide-react'
@@ -33,6 +33,17 @@ const STATUS_CONFIG: Record<MercaderistaStatus, { label: string; color: string; 
   Offline:   { label: 'Sin visitas', color: 'bg-gray-100 text-gray-600',       markerColor: '#9ca3af' },
 }
 
+function timeAgo(isoOrDate: string | undefined): string | undefined {
+  if (!isoOrDate) return undefined
+  const ms = Date.now() - new Date(isoOrDate).getTime()
+  const mins = Math.floor(ms / 60000)
+  if (mins < 1) return 'ahora'
+  if (mins < 60) return `hace ${mins} min`
+  const hrs = Math.floor(mins / 60)
+  if (hrs < 24) return `hace ${hrs} h`
+  return `hace ${Math.floor(hrs / 24)} d`
+}
+
 function makeMarker(color: string) {
   return L.divIcon({
     className: '',
@@ -61,6 +72,8 @@ function deriveStatus(user: FieldUser, visits: Visit[], pdvs: Pdv[]): Mercaderis
   const scheduled = userVisits.find(v => v.status === 'Scheduled')
   if (scheduled) {
     const pdv = pdvs.find(p => p.id === scheduled.pointOfSaleId)
+    // plannedDate is a date-only string; assume visits are due by 09:00 local time.
+    // A visit is Overdue if >30 min have elapsed past that threshold without a check-in.
     const plannedMs = new Date(scheduled.plannedDate + 'T09:00:00').getTime()
     const isOverdue = Date.now() - plannedMs > 30 * 60 * 1000
     return {
@@ -96,16 +109,20 @@ export default function MonitorPage() {
     queryFn: () => getPdvs().then(r => r.data),
   })
 
-  const handleEvent = useCallback((_event: VisitStatusChangedEvent) => {
+  const handleEvent = useCallback((event: VisitStatusChangedEvent) => {
     setIsConnected(true)
-    qc.invalidateQueries({ queryKey: ['visits', today] })
+    // Update only the affected visit in the cache — no full refetch
+    qc.setQueryData<Visit[]>(['visits', today], prev =>
+      prev?.map(v => v.id === event.visitId ? { ...v, status: event.status, checkInAt: event.timestamp } : v) ?? prev
+    )
   }, [qc, today])
 
   useMonitorHub(handleEvent)
 
-  const mercaderistas = users
-    .filter(u => u.role === 'Promoter')
-    .map(u => deriveStatus(u, visits, pdvs))
+  const mercaderistas = useMemo(
+    () => users.filter(u => u.role === 'Promoter').map(u => deriveStatus(u, visits, pdvs)),
+    [users, visits, pdvs]
+  )
 
   const handleRefresh = () => {
     refetchVisits()
@@ -150,6 +167,9 @@ export default function MonitorPage() {
                     <p className="font-medium text-gray-900 text-sm truncate">{m.user.name}</p>
                     {m.pdvName && (
                       <p className="text-xs text-gray-500 truncate mt-0.5">{m.pdvName}</p>
+                    )}
+                    {timeAgo(m.lastEventAt) && (
+                      <p className="text-xs text-gray-400 mt-0.5">{timeAgo(m.lastEventAt)}</p>
                     )}
                   </div>
                   <span className={clsx('flex-shrink-0 text-xs px-2 py-1 rounded-full font-medium', cfg.color)}>
