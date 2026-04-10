@@ -44,7 +44,7 @@ npm run preview   # Preview production build
 backend/src/
 ├── wonderd3v.Core           # Domain models, interfaces, no external deps
 │   └── FieldExAggregate/    # Tenant, User, PointOfSale, Product, Visit, Survey, Goal
-├── wonderd3v.Infrastructure # EF Core (SQLite), repositories, seed data
+├── wonderd3v.Infrastructure # EF Core (PostgreSQL/Npgsql), repositories, seed data
 │   └── Data/                # AppDbContext, migrations, FieldExSeedData.cs
 ├── wonderd3v.UseCases       # MediatR commands/queries (legacy, minimal use)
 └── wonderd3v.Web            # FastEndpoints API, JWT auth, Program.cs
@@ -57,7 +57,7 @@ backend/src/
 - JWT auth: issuer/audience both `"fieldex"`, key from `Jwt:Key` config (default: `"fieldex-super-secret-key-change-in-prod-2024"`)
 - CORS allows `localhost:5173` and `localhost:3000`
 - `TreatWarningsAsErrors=true` in all projects — fix all warnings
-- SQLite DB auto-created at runtime (`backend/src/wonderd3v.Web/database.sqlite`), seeded via `FieldExSeedData.cs`
+- PostgreSQL DB runs via Docker Compose (`docker compose up`). Auto-migrates and seeds on startup via `FieldExSeedData.cs`
 
 ### Frontend — React 19 + TypeScript + Vite
 

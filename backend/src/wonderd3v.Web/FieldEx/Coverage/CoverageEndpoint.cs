@@ -30,7 +30,7 @@ public class CoverageEndpoint(AppDbContext db) : EndpointWithoutRequest<List<Cov
     var pdvIds = pdvs.Select(p => p.Id).ToList();
 
     // Get last score per PDV from completed visits (two-step: fetch then group in memory
-    // because EF Core/SQLite cannot translate OrderByDescending.First() inside GroupBy)
+    // because EF Core cannot translate OrderByDescending.First() inside GroupBy — fetch then group in memory)
     var completedVisitsWithScore = await db.Visits
       .Where(v => v.TenantId == tenantId
                && pdvIds.Contains(v.PointOfSaleId)
