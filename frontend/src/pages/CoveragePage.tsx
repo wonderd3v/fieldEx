@@ -11,8 +11,8 @@ const THRESHOLDS = [
   { label: 'Sin visitar', value: -1 },
 ]
 
-function statusBadge(days: number | undefined) {
-  if (days === undefined) return { label: 'Sin visitar', cls: 'bg-red-100 text-red-700', icon: AlertTriangle }
+function statusBadge(days: number | null | undefined) {
+  if (days == null) return { label: 'Sin visitar', cls: 'bg-red-100 text-red-700', icon: AlertTriangle }
   if (days <= 7) return { label: `${days}d`, cls: 'bg-emerald-100 text-emerald-700', icon: CheckCircle }
   if (days <= 14) return { label: `${days}d`, cls: 'bg-amber-100 text-amber-700', icon: Clock }
   return { label: `${days}d`, cls: 'bg-red-100 text-red-700', icon: AlertTriangle }
@@ -40,11 +40,16 @@ export default function CoveragePage() {
   )
 
   const filtered = useMemo(() => {
+    const nameToFilter = userId ? users.find(u => u.id === Number(userId))?.name : undefined
     return records.filter(r => {
-      if (threshold === -1 && r.lastVisitDate !== undefined) return false
-      if (threshold !== -1 && r.daysSinceVisit !== undefined && r.daysSinceVisit > threshold) return false
+      if (threshold === -1) {
+        if (r.lastVisitDate != null) return false  // keep only never-visited
+      } else {
+        if (r.daysSinceVisit == null) return false  // exclude never-visited from date-range filters
+        if (r.daysSinceVisit > threshold) return false
+      }
       if (city && r.city !== city) return false
-      if (userId && r.assignedUserName !== users.find(u => u.id === Number(userId))?.name) return false
+      if (userId && nameToFilter && r.assignedUserName !== nameToFilter) return false
       return true
     })
   }, [records, threshold, city, userId, users])

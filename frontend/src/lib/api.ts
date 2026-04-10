@@ -119,8 +119,8 @@ export interface CoverageRecord {
   pdvCode: string
   channel: string
   city: string
-  assignedUserName?: string
-  lastVisitDate?: string
-  daysSinceVisit?: number
-  lastScore?: number
+  assignedUserName: string | null
+  lastVisitDate: string | null
+  daysSinceVisit: number | null
+  lastScore: number | null
 }
