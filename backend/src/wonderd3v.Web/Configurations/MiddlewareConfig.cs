@@ -36,8 +36,7 @@ public static class MiddlewareConfig
     try
     {
       var context = services.GetRequiredService<AppDbContext>();
-      //          await context.Database.MigrateAsync();
-      await context.Database.EnsureCreatedAsync();
+      await context.Database.MigrateAsync();
       await SeedData.InitializeAsync(context);
       await FieldExSeedData.SeedAsync(context);
     }
