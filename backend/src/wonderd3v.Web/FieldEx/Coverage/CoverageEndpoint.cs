@@ -29,15 +29,22 @@ public class CoverageEndpoint(AppDbContext db) : EndpointWithoutRequest<List<Cov
 
     var pdvIds = pdvs.Select(p => p.Id).ToList();
 
-    // Get last score per PDV from completed visits
-    var lastScores = await db.Visits
+    // Get last score per PDV from completed visits (two-step: fetch then group in memory
+    // because EF Core/SQLite cannot translate OrderByDescending.First() inside GroupBy)
+    var completedVisitsWithScore = await db.Visits
       .Where(v => v.TenantId == tenantId
                && pdvIds.Contains(v.PointOfSaleId)
                && v.Status == VisitStatus.Completed
                && v.PerfectStoreScore != null)
+      .Select(v => new { v.PointOfSaleId, v.PerfectStoreScore, v.CheckOutAt })
+      .ToListAsync(ct);
+
+    var lastScores = completedVisitsWithScore
       .GroupBy(v => v.PointOfSaleId)
-      .Select(g => new { PdvId = g.Key, Score = g.Max(v => v.PerfectStoreScore) })
-      .ToDictionaryAsync(x => x.PdvId, x => x.Score, ct);
+      .ToDictionary(
+        g => g.Key,
+        g => g.OrderByDescending(v => v.CheckOutAt).First().PerfectStoreScore
+      );
 
     // Get assigned user names
     var userIds = pdvs

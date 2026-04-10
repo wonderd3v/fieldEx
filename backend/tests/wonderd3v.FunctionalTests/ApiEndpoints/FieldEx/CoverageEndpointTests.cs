@@ -62,5 +62,11 @@ public class CoverageEndpointTests(CustomWebApplicationFactory<Program> factory)
       r.PdvName.ShouldNotBeNullOrEmpty();
       r.PdvCode.ShouldNotBeNullOrEmpty();
     }
+    // At least one PDV in seed data has no visits (LastVisitAt is null)
+    records.ShouldContain(r => r.LastVisitDate == null);
+    records.ShouldContain(r => r.DaysSinceVisit == null);
+    // Records that have been visited must have DaysSinceVisit populated
+    foreach (var r in records.Where(r => r.LastVisitDate != null))
+      r.DaysSinceVisit.ShouldNotBeNull();
   }
 }
