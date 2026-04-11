@@ -98,7 +98,7 @@ public class CreateGoalEndpoint(AppDbContext db) : Endpoint<CreateGoalRequest, G
 
     await SendAsync(new GoalDto(
       goal.Id, goal.Name, goal.Type.ToString(), goal.Period.ToString(),
-      goal.TargetValue, goal.CurrentValue, 0,
+      goal.TargetValue, goal.CurrentValue, (double)goal.ProgressPercent,
       userName, goal.StartDate, goal.EndDate, goal.IsActive
     ), 201, ct);
   }
