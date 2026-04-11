@@ -39,8 +39,10 @@ export const getDashboard = () =>
 
 // PDVs
 export const getPdvs = () => api.get<Pdv[]>('/pdvs')
+export const getPdv = (id: number) => api.get<Pdv>(`/pdvs/${id}`)
 export const createPdv = (data: Partial<Pdv>) => api.post<Pdv>('/pdvs', data)
 export const updatePdv = (id: number, data: Partial<Pdv>) => api.put(`/pdvs/${id}`, data)
+export const deletePdv = (id: number) => api.delete(`/pdvs/${id}`)
 
 // Users
 export const getUsers = () => api.get<FieldUser[]>('/users')
