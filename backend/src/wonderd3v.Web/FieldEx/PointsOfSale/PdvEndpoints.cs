@@ -102,3 +102,19 @@ public class UpdatePdvEndpoint(AppDbContext db) : Endpoint<UpdatePdvRequest>
     await SendNoContentAsync(ct);
   }
 }
+
+// DELETE /api/fieldex/pdvs/{id}
+public class DeletePdvEndpoint(AppDbContext db) : EndpointWithoutRequest
+{
+  public override void Configure() { Delete("/api/fieldex/pdvs/{id}"); Claims("tenantId"); }
+  public override async Task HandleAsync(CancellationToken ct)
+  {
+    var tenantId = int.Parse(User.FindFirst("tenantId")!.Value);
+    var id = Route<int>("id");
+    var pdv = await db.PointsOfSale.FirstOrDefaultAsync(x => x.Id == id && x.TenantId == tenantId, ct);
+    if (pdv == null) { await SendNotFoundAsync(ct); return; }
+    db.PointsOfSale.Remove(pdv);
+    await db.SaveChangesAsync(ct);
+    await SendNoContentAsync(ct);
+  }
+}
