@@ -73,7 +73,7 @@ export default function PdvsPage() {
   })
   const updateMut = useMutation({
     mutationFn: ({ id, data }: { id: number; data: Partial<Pdv> }) => updatePdv(id, data),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['pdvs'] }); setEditing(null) },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['pdvs'] }); setEditing(null); setSelected(null) },
   })
   const deleteMut = useMutation({
     mutationFn: deletePdv,
@@ -153,6 +153,7 @@ export default function PdvsPage() {
         {(showForm || editing) && (
           <div className="p-4 border-b bg-white">
             <PdvForm
+              key={editing ? `edit-${editing.id}` : 'create'}
               pdv={editing}
               users={users}
               onSubmit={(data) => {
