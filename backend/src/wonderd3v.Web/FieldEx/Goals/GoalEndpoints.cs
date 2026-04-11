@@ -69,6 +69,16 @@ public class CreateGoalEndpoint(AppDbContext db) : Endpoint<CreateGoalRequest, G
   {
     var tenantId = int.Parse(User.FindFirst("tenantId")!.Value);
 
+    string? userName = null;
+    if (req.UserId.HasValue)
+    {
+      userName = await db.FieldUsers
+        .Where(u => u.Id == req.UserId.Value && u.TenantId == tenantId)
+        .Select(u => u.Name)
+        .FirstOrDefaultAsync(ct);
+      if (userName is null) { await SendErrorsAsync(400, ct); return; }
+    }
+
     var goal = new Goal
     {
       TenantId = tenantId,
@@ -86,18 +96,11 @@ public class CreateGoalEndpoint(AppDbContext db) : Endpoint<CreateGoalRequest, G
     db.Goals.Add(goal);
     await db.SaveChangesAsync(ct);
 
-    string? userName = null;
-    if (goal.UserId.HasValue)
-      userName = await db.FieldUsers
-        .Where(u => u.Id == goal.UserId.Value)
-        .Select(u => u.Name)
-        .FirstOrDefaultAsync(ct);
-
-    await SendCreatedAtAsync<ListGoalsEndpoint>(null, new GoalDto(
+    await SendAsync(new GoalDto(
       goal.Id, goal.Name, goal.Type.ToString(), goal.Period.ToString(),
       goal.TargetValue, goal.CurrentValue, 0,
       userName, goal.StartDate, goal.EndDate, goal.IsActive
-    ), cancellation: ct);
+    ), 201, ct);
   }
 }
 
@@ -128,7 +131,7 @@ public class UpdateGoalEndpoint(AppDbContext db) : Endpoint<UpdateGoalRequest, G
     string? userName = null;
     if (goal.UserId.HasValue)
       userName = await db.FieldUsers
-        .Where(u => u.Id == goal.UserId.Value)
+        .Where(u => u.Id == goal.UserId.Value && u.TenantId == tenantId)
         .Select(u => u.Name)
         .FirstOrDefaultAsync(ct);
 
