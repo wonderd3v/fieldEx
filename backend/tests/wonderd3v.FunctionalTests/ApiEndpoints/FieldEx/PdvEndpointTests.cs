@@ -80,9 +80,9 @@ public class PdvEndpointTests(CustomWebApplicationFactory<Program> factory)
   [Fact]
   public async Task DeletePdv_ReturnsUnauthorized_WhenNoToken()
   {
-    _client.DefaultRequestHeaders.Authorization = null;
+    var client = factory.CreateClient();
 
-    var response = await _client.DeleteAsync("/api/fieldex/pdvs/1");
+    var response = await client.DeleteAsync("/api/fieldex/pdvs/1");
 
     response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
   }
