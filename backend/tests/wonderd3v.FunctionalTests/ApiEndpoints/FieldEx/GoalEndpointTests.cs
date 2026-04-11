@@ -93,8 +93,23 @@ public class GoalEndpointTests(CustomWebApplicationFactory<Program> factory)
   {
     await AuthenticateAsync();
 
-    // Use seed goal id=1
-    var payload = new UpdateGoalRequest(
+    // Create a dedicated goal to update, avoiding mutation of shared seed data
+    var today = DateOnly.FromDateTime(DateTime.Today);
+    var createPayload = new CreateGoalRequest(
+      Name: "Goal To Update",
+      Type: "VisitCoverage",
+      Period: "Monthly",
+      TargetValue: 80,
+      UserId: null,
+      StartDate: today.ToString("yyyy-MM-dd"),
+      EndDate: today.AddMonths(1).ToString("yyyy-MM-dd")
+    );
+    var createResponse = await _client.PostAsJsonAsync("/api/fieldex/goals", createPayload);
+    createResponse.StatusCode.ShouldBe(HttpStatusCode.Created);
+    var created = await createResponse.Content.ReadFromJsonAsync<GoalDto>();
+    created.ShouldNotBeNull();
+
+    var updatePayload = new UpdateGoalRequest(
       Name: "Cobertura Actualizada",
       TargetValue: 120,
       CurrentValue: null,
@@ -102,7 +117,7 @@ public class GoalEndpointTests(CustomWebApplicationFactory<Program> factory)
       EndDate: null
     );
 
-    var response = await _client.PutAsJsonAsync("/api/fieldex/goals/1", payload);
+    var response = await _client.PutAsJsonAsync($"/api/fieldex/goals/{created.Id}", updatePayload);
 
     response.StatusCode.ShouldBe(HttpStatusCode.OK);
     var updated = await response.Content.ReadFromJsonAsync<GoalDto>();
