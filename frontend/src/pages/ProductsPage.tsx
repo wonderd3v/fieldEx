@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { getProducts, createProduct, updateProduct, toggleProductActive, type Product, type CreateProductPayload } from '../lib/api'
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import { Search, Plus, Package, Pencil, X, ChevronDown } from 'lucide-react'
 import { clsx } from 'clsx'
 
@@ -23,8 +23,14 @@ export default function ProductsPage() {
   const [showForm, setShowForm] = useState(false)
   const [editing, setEditing] = useState<Product | null>(null)
 
-  const userRole = (JSON.parse(localStorage.getItem('user') || '{}') as { role?: string }).role ?? ''
-  const canManage = userRole === 'Director' || userRole === 'Supervisor'
+  const canManage = useMemo(() => {
+    try {
+      const user = JSON.parse(localStorage.getItem('user') || '{}') as { role?: string }
+      return user.role === 'Director' || user.role === 'Supervisor'
+    } catch {
+      return false
+    }
+  }, [])
 
   const qc = useQueryClient()
   const { data = [], isLoading } = useQuery({
@@ -227,12 +233,14 @@ function DetailRow({ label, value }: { label: string; value: string }) {
   )
 }
 
-function ProductForm({ product, onSubmit, onCancel, loading }: {
+interface ProductFormProps {
   product: Product | null
   onSubmit: (data: CreateProductPayload) => void
   onCancel: () => void
   loading: boolean
-}) {
+}
+
+function ProductForm({ product, onSubmit, onCancel, loading }: ProductFormProps) {
   const [form, setForm] = useState({
     name: product?.name ?? '',
     code: product?.code ?? '',
@@ -246,13 +254,14 @@ function ProductForm({ product, onSubmit, onCancel, loading }: {
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
+    const parsedPrice = parseFloat(form.suggestedPrice)
     onSubmit({
       name: form.name,
       code: form.code,
       barcode: form.barcode || undefined,
       category: form.category || undefined,
       brand: form.brand || undefined,
-      suggestedPrice: form.suggestedPrice ? Number(form.suggestedPrice) : undefined,
+      suggestedPrice: form.suggestedPrice !== '' && !isNaN(parsedPrice) ? parsedPrice : undefined,
     })
   }
 
