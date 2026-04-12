@@ -49,8 +49,18 @@ export const getUsers = () => api.get<FieldUser[]>('/users')
 export const createUser = (data: Partial<FieldUser> & { password: string }) => api.post<FieldUser>('/users', data)
 
 // Products
+export interface CreateProductPayload {
+  name: string
+  code: string
+  barcode?: string
+  category?: string
+  brand?: string
+  suggestedPrice?: number
+}
 export const getProducts = () => api.get<Product[]>('/products')
-export const createProduct = (data: Partial<Product>) => api.post<Product>('/products', data)
+export const createProduct = (data: CreateProductPayload) => api.post<Product>('/products', data)
+export const updateProduct = (id: number, data: CreateProductPayload) => api.put<Product>(`/products/${id}`, data)
+export const toggleProductActive = (id: number) => api.patch(`/products/${id}/toggle-active`)
 
 // Visits
 export interface CreateVisitRequest { userId: number; pointOfSaleId: number; plannedDate: string }
