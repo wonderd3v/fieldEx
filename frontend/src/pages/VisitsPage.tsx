@@ -18,7 +18,7 @@ export default function VisitsPage() {
   const [date, setDate] = useState(today)
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState('')
-  const [selected, setSelected] = useState<Visit | null>(null)
+  const [selectedId, setSelectedId] = useState<number | null>(null)
   const [showForm, setShowForm] = useState(false)
   const [editing, setEditing] = useState<Visit | null>(null)
 
@@ -30,6 +30,7 @@ export default function VisitsPage() {
     queryKey: ['visits', date],
     queryFn: () => getVisits(date).then(r => r.data),
   })
+  const selected = data.find(v => v.id === selectedId) ?? null
   const { data: pdvs = [] } = useQuery({ queryKey: ['pdvs'], queryFn: () => getPdvs().then(r => r.data) })
   const { data: users = [] } = useQuery({ queryKey: ['users'], queryFn: () => getUsers().then(r => r.data) })
 
@@ -39,11 +40,11 @@ export default function VisitsPage() {
   })
   const updateMut = useMutation({
     mutationFn: ({ id, data }: { id: number; data: CreateVisitRequest }) => updateVisit(id, data),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['visits'] }); setEditing(null); setSelected(null) },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['visits'] }); setEditing(null); setSelectedId(null) },
   })
   const cancelMut = useMutation({
     mutationFn: cancelVisit,
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['visits'] }); setSelected(null) },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['visits'] }); setSelectedId(null) },
   })
 
   const filtered = data.filter(v => {
@@ -134,7 +135,7 @@ export default function VisitsPage() {
                 key={visit.id}
                 visit={visit}
                 isSelected={selected?.id === visit.id}
-                onClick={() => setSelected(selected?.id === visit.id ? null : visit)}
+                onClick={() => setSelectedId(selectedId === visit.id ? null : visit.id)}
               />
             ))}
             {filtered.length === 0 && (
@@ -215,7 +216,7 @@ export default function VisitsPage() {
           )}
 
           <button
-            onClick={() => setSelected(null)}
+            onClick={() => setSelectedId(null)}
             className="mt-2 w-full py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-sm font-medium transition"
           >
             Cerrar
@@ -301,7 +302,7 @@ function VisitForm({ visit, users, pdvs, onSubmit, onCancel, loading }: {
     plannedDate: visit?.plannedDate ?? new Date().toISOString().split('T')[0],
   })
 
-  const set = (k: string, v: string) => setForm(f => ({ ...f, [k]: v }))
+  const set = (k: keyof typeof form, v: string) => setForm(f => ({ ...f, [k]: v }))
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
