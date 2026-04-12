@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { getVisits, getPdvs, getUsers, createVisit, updateVisit, cancelVisit, type Visit, type Pdv, type FieldUser } from '../lib/api'
+import { getVisits, getPdvs, getUsers, createVisit, updateVisit, cancelVisit, type Visit, type Pdv, type FieldUser, type CreateVisitRequest } from '../lib/api'
 import { useState } from 'react'
 import { MapPin, Clock, CheckCircle, AlertCircle, PlayCircle, Calendar, Search, Star, Plus, Pencil, Trash2, X, ChevronDown, XCircle } from 'lucide-react'
 import { clsx } from 'clsx'
@@ -38,8 +38,7 @@ export default function VisitsPage() {
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['visits'] }); setShowForm(false) },
   })
   const updateMut = useMutation({
-    mutationFn: ({ id, data }: { id: number; data: { userId: number; pointOfSaleId: number; plannedDate: string } }) =>
-      updateVisit(id, data),
+    mutationFn: ({ id, data }: { id: number; data: CreateVisitRequest }) => updateVisit(id, data),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['visits'] }); setEditing(null); setSelected(null) },
   })
   const cancelMut = useMutation({
@@ -292,7 +291,7 @@ function VisitForm({ visit, users, pdvs, onSubmit, onCancel, loading }: {
   visit: Visit | null
   users: FieldUser[]
   pdvs: Pdv[]
-  onSubmit: (data: { userId: number; pointOfSaleId: number; plannedDate: string }) => void
+  onSubmit: (data: CreateVisitRequest) => void
   onCancel: () => void
   loading: boolean
 }) {

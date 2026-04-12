@@ -53,10 +53,11 @@ export const getProducts = () => api.get<Product[]>('/products')
 export const createProduct = (data: Partial<Product>) => api.post<Product>('/products', data)
 
 // Visits
+export interface CreateVisitRequest { userId: number; pointOfSaleId: number; plannedDate: string }
 export const getVisits = (date?: string) => api.get<Visit[]>('/visits', { params: { date } })
-export const createVisit = (data: { userId: number; pointOfSaleId: number; surveyId?: number; plannedDate: string }) =>
+export const createVisit = (data: CreateVisitRequest & { surveyId?: number }) =>
   api.post<Visit>('/visits', data)
-export const updateVisit = (id: number, data: { userId: number; pointOfSaleId: number; plannedDate: string }) =>
+export const updateVisit = (id: number, data: CreateVisitRequest) =>
   api.put<Visit>(`/visits/${id}`, data)
 export const cancelVisit = (id: number) => api.delete(`/visits/${id}`)
 export const checkIn = (id: number, lat: number, lng: number) =>
