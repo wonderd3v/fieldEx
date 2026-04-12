@@ -1,6 +1,6 @@
 namespace wonderd3v.Core.FieldExAggregate;
 
-public enum VisitStatus { Scheduled, InProgress, Completed, Justified, Missed }
+public enum VisitStatus { Scheduled, InProgress, Completed, Justified, Missed, Cancelled }
 
 public class Visit : EntityBase, IAggregateRoot
 {

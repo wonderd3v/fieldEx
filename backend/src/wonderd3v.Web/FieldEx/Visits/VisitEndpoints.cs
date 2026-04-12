@@ -10,6 +10,7 @@ public record VisitDto(int Id, int UserId, string UserName, int PointOfSaleId, s
   string PlannedDate, string Status, DateTimeOffset? CheckInAt, DateTimeOffset? CheckOutAt, int? Score, string? Notes);
 
 public record CreateVisitRequest(int UserId, int PointOfSaleId, int? SurveyId, string PlannedDate);
+public record UpdateVisitRequest(int UserId, int PointOfSaleId, string PlannedDate);
 public record CheckInRequest(double Latitude, double Longitude);
 public record CheckOutRequest(double Latitude, double Longitude, string? Notes, int? PerfectStoreScore, List<AnswerDto>? Answers);
 public record AnswerDto(int QuestionId, string? TextValue, decimal? NumericValue, bool? BoolValue);
@@ -45,7 +46,12 @@ public class ListVisitsEndpoint(AppDbContext db) : EndpointWithoutRequest<List<V
 
 public class CreateVisitEndpoint(AppDbContext db) : Endpoint<CreateVisitRequest, VisitDto>
 {
-  public override void Configure() { Post("/api/fieldex/visits"); Claims("tenantId"); }
+  public override void Configure()
+  {
+    Post("/api/fieldex/visits");
+    Claims("tenantId");
+    Roles("Director", "Supervisor");
+  }
   public override async Task HandleAsync(CreateVisitRequest req, CancellationToken ct)
   {
     var tenantId = int.Parse(User.FindFirst("tenantId")!.Value);
@@ -58,9 +64,79 @@ public class CreateVisitEndpoint(AppDbContext db) : Endpoint<CreateVisitRequest,
     await db.SaveChangesAsync(ct);
     var pdv = await db.PointsOfSale.FindAsync([req.PointOfSaleId], ct);
     var user = await db.FieldUsers.FindAsync([req.UserId], ct);
-    await SendCreatedAtAsync("/api/fieldex/visits/" + visit.Id,
-      new VisitDto(visit.Id, visit.UserId, user?.Name ?? "", visit.PointOfSaleId, pdv?.Name ?? "", pdv?.Address ?? "", req.PlannedDate, "Scheduled", null, null, null, null),
-      cancellation: ct);
+    await SendAsync(new VisitDto(visit.Id, visit.UserId, user?.Name ?? "", visit.PointOfSaleId, pdv?.Name ?? "", pdv?.Address ?? "", req.PlannedDate, "Scheduled", null, null, null, null),
+      201, ct);
+  }
+}
+
+public class UpdateVisitEndpoint(AppDbContext db) : Endpoint<UpdateVisitRequest, VisitDto>
+{
+  public override void Configure()
+  {
+    Put("/api/fieldex/visits/{id}");
+    Claims("tenantId");
+    Roles("Director", "Supervisor");
+  }
+
+  public override async Task HandleAsync(UpdateVisitRequest req, CancellationToken ct)
+  {
+    var tenantId = int.Parse(User.FindFirst("tenantId")!.Value);
+    var id = Route<int>("id");
+
+    var visit = await db.Visits.FirstOrDefaultAsync(v => v.Id == id && v.TenantId == tenantId, ct);
+    if (visit is null) { await SendNotFoundAsync(ct); return; }
+    if (visit.Status != VisitStatus.Scheduled)
+    {
+      AddError("visit", "Visit is not in Scheduled status.");
+      await SendErrorsAsync(409, ct);
+      return;
+    }
+
+    var pdv = await db.PointsOfSale.FirstOrDefaultAsync(p => p.Id == req.PointOfSaleId && p.TenantId == tenantId, ct);
+    if (pdv is null) { await SendErrorsAsync(400, ct); return; }
+
+    var user = await db.FieldUsers.FirstOrDefaultAsync(u => u.Id == req.UserId && u.TenantId == tenantId, ct);
+    if (user is null) { await SendErrorsAsync(400, ct); return; }
+
+    visit.UserId = req.UserId;
+    visit.PointOfSaleId = req.PointOfSaleId;
+    visit.PlannedDate = DateOnly.Parse(req.PlannedDate);
+    await db.SaveChangesAsync(ct);
+
+    await SendOkAsync(new VisitDto(
+      visit.Id, visit.UserId, user.Name, visit.PointOfSaleId, pdv.Name, pdv.Address,
+      visit.PlannedDate.ToString("yyyy-MM-dd"), visit.Status.ToString(),
+      visit.CheckInAt, visit.CheckOutAt, visit.PerfectStoreScore, visit.Notes
+    ), ct);
+  }
+}
+
+public class CancelVisitEndpoint(AppDbContext db) : EndpointWithoutRequest
+{
+  public override void Configure()
+  {
+    Delete("/api/fieldex/visits/{id}");
+    Claims("tenantId");
+    Roles("Director", "Supervisor");
+  }
+
+  public override async Task HandleAsync(CancellationToken ct)
+  {
+    var tenantId = int.Parse(User.FindFirst("tenantId")!.Value);
+    var id = Route<int>("id");
+
+    var visit = await db.Visits.FirstOrDefaultAsync(v => v.Id == id && v.TenantId == tenantId, ct);
+    if (visit is null) { await SendNotFoundAsync(ct); return; }
+    if (visit.Status != VisitStatus.Scheduled)
+    {
+      AddError("visit", "Visit is not in Scheduled status.");
+      await SendErrorsAsync(409, ct);
+      return;
+    }
+
+    visit.Status = VisitStatus.Cancelled;
+    await db.SaveChangesAsync(ct);
+    await SendNoContentAsync(ct);
   }
 }
 
