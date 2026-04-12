@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using wonderd3v.Core.FieldExAggregate;
 using wonderd3v.Infrastructure.Data;
 
@@ -41,7 +40,7 @@ public class CreateProductEndpoint(AppDbContext db) : Endpoint<CreateProductRequ
     };
     db.Products.Add(product);
     await db.SaveChangesAsync(ct);
-    var dto = new ProductDto(product.Id, product.Name, product.Code, product.Barcode, product.Category, product.Brand, product.SuggestedPrice, product.IsActive, null);
+    var dto = new ProductDto(product.Id, product.Name, product.Code, product.Barcode, product.Category, product.Brand, product.SuggestedPrice, product.IsActive, product.ImageUrl);
     await SendAsync(dto, statusCode: 201, cancellation: ct);
   }
 }
