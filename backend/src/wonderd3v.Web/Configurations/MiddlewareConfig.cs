@@ -18,7 +18,10 @@ public static class MiddlewareConfig
       app.UseHsts();
     }
 
-    app.UseFastEndpoints()
+    app.UseFastEndpoints(c =>
+    {
+      c.Serializer.Options.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter());
+    })
         .UseSwaggerGen(); // Includes AddFileServer and static files middleware
 
     app.UseHttpsRedirection(); // Note this will drop Authorization headers
