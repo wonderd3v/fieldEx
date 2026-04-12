@@ -87,11 +87,16 @@ public class VisitEndpointTests(CustomWebApplicationFactory<Program> factory)
   [Fact]
   public async Task UpdateVisit_Returns403_WhenPromoter()
   {
-    await AuthenticateAsync("ana.rodriguez");
+    var client = factory.CreateClient();
+    var loginResponse = await client.PostAsJsonAsync("/api/fieldex/auth/login",
+        new { username = "ana.rodriguez", password = "123456" });
+    var login = await loginResponse.Content.ReadFromJsonAsync<LoginResponse>();
+    client.DefaultRequestHeaders.Authorization =
+        new AuthenticationHeaderValue("Bearer", login!.AccessToken);
 
     var today = DateOnly.FromDateTime(DateTime.Today).ToString("yyyy-MM-dd");
     var payload = new UpdateVisitPayload(UserId: 3, PointOfSaleId: 1, PlannedDate: today);
-    var response = await _client.PutAsJsonAsync("/api/fieldex/visits/4", payload);
+    var response = await client.PutAsJsonAsync("/api/fieldex/visits/4", payload);
 
     response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
   }
@@ -137,9 +142,14 @@ public class VisitEndpointTests(CustomWebApplicationFactory<Program> factory)
   [Fact]
   public async Task CancelVisit_Returns403_WhenPromoter()
   {
-    await AuthenticateAsync("ana.rodriguez");
+    var client = factory.CreateClient();
+    var loginResponse = await client.PostAsJsonAsync("/api/fieldex/auth/login",
+        new { username = "ana.rodriguez", password = "123456" });
+    var login = await loginResponse.Content.ReadFromJsonAsync<LoginResponse>();
+    client.DefaultRequestHeaders.Authorization =
+        new AuthenticationHeaderValue("Bearer", login!.AccessToken);
 
-    var response = await _client.DeleteAsync("/api/fieldex/visits/4");
+    var response = await client.DeleteAsync("/api/fieldex/visits/4");
 
     response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
   }
@@ -147,11 +157,16 @@ public class VisitEndpointTests(CustomWebApplicationFactory<Program> factory)
   [Fact]
   public async Task CreateVisit_Returns403_WhenPromoter()
   {
-    await AuthenticateAsync("ana.rodriguez");
+    var client = factory.CreateClient();
+    var loginResponse = await client.PostAsJsonAsync("/api/fieldex/auth/login",
+        new { username = "ana.rodriguez", password = "123456" });
+    var login = await loginResponse.Content.ReadFromJsonAsync<LoginResponse>();
+    client.DefaultRequestHeaders.Authorization =
+        new AuthenticationHeaderValue("Bearer", login!.AccessToken);
 
     var today = DateOnly.FromDateTime(DateTime.Today).ToString("yyyy-MM-dd");
     var payload = new CreateVisitPayload(UserId: 3, PointOfSaleId: 1, PlannedDate: today);
-    var response = await _client.PostAsJsonAsync("/api/fieldex/visits", payload);
+    var response = await client.PostAsJsonAsync("/api/fieldex/visits", payload);
 
     response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
   }

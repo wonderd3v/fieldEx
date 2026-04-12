@@ -116,13 +116,13 @@ public static class FieldExSeedData
     await db.SaveChangesAsync();
 
     // Reset PostgreSQL identity sequences so new inserts don't conflict with seeded IDs.
-    await db.Database.ExecuteSqlRawAsync("SELECT setval(pg_get_serial_sequence('\"Tenants\"', 'Id'), MAX(\"Id\")) FROM \"Tenants\"");
-    await db.Database.ExecuteSqlRawAsync("SELECT setval(pg_get_serial_sequence('\"FieldUsers\"', 'Id'), MAX(\"Id\")) FROM \"FieldUsers\"");
-    await db.Database.ExecuteSqlRawAsync("SELECT setval(pg_get_serial_sequence('\"PointsOfSale\"', 'Id'), MAX(\"Id\")) FROM \"PointsOfSale\"");
-    await db.Database.ExecuteSqlRawAsync("SELECT setval(pg_get_serial_sequence('\"Products\"', 'Id'), MAX(\"Id\")) FROM \"Products\"");
-    await db.Database.ExecuteSqlRawAsync("SELECT setval(pg_get_serial_sequence('\"Surveys\"', 'Id'), MAX(\"Id\")) FROM \"Surveys\"");
-    await db.Database.ExecuteSqlRawAsync("SELECT setval(pg_get_serial_sequence('\"SurveyQuestions\"', 'Id'), MAX(\"Id\")) FROM \"SurveyQuestions\"");
-    await db.Database.ExecuteSqlRawAsync("SELECT setval(pg_get_serial_sequence('\"Visits\"', 'Id'), MAX(\"Id\")) FROM \"Visits\"");
-    await db.Database.ExecuteSqlRawAsync("SELECT setval(pg_get_serial_sequence('\"Goals\"', 'Id'), MAX(\"Id\")) FROM \"Goals\"");
+    await db.Database.ExecuteSqlRawAsync("SELECT setval(pg_get_serial_sequence('\"Tenants\"', 'Id'), COALESCE(MAX(\"Id\"), 1)) FROM \"Tenants\"");
+    await db.Database.ExecuteSqlRawAsync("SELECT setval(pg_get_serial_sequence('\"FieldUsers\"', 'Id'), COALESCE(MAX(\"Id\"), 1)) FROM \"FieldUsers\"");
+    await db.Database.ExecuteSqlRawAsync("SELECT setval(pg_get_serial_sequence('\"PointsOfSale\"', 'Id'), COALESCE(MAX(\"Id\"), 1)) FROM \"PointsOfSale\"");
+    await db.Database.ExecuteSqlRawAsync("SELECT setval(pg_get_serial_sequence('\"Products\"', 'Id'), COALESCE(MAX(\"Id\"), 1)) FROM \"Products\"");
+    await db.Database.ExecuteSqlRawAsync("SELECT setval(pg_get_serial_sequence('\"Surveys\"', 'Id'), COALESCE(MAX(\"Id\"), 1)) FROM \"Surveys\"");
+    await db.Database.ExecuteSqlRawAsync("SELECT setval(pg_get_serial_sequence('\"SurveyQuestions\"', 'Id'), COALESCE(MAX(\"Id\"), 1)) FROM \"SurveyQuestions\"");
+    await db.Database.ExecuteSqlRawAsync("SELECT setval(pg_get_serial_sequence('\"Visits\"', 'Id'), COALESCE(MAX(\"Id\"), 1)) FROM \"Visits\"");
+    await db.Database.ExecuteSqlRawAsync("SELECT setval(pg_get_serial_sequence('\"Goals\"', 'Id'), COALESCE(MAX(\"Id\"), 1)) FROM \"Goals\"");
   }
 }

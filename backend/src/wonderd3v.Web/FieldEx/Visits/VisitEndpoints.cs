@@ -93,10 +93,20 @@ public class UpdateVisitEndpoint(AppDbContext db) : Endpoint<UpdateVisitRequest,
     }
 
     var pdv = await db.PointsOfSale.FirstOrDefaultAsync(p => p.Id == req.PointOfSaleId && p.TenantId == tenantId, ct);
-    if (pdv is null) { await SendErrorsAsync(400, ct); return; }
+    if (pdv is null)
+    {
+      AddError("pointOfSaleId", "Point of sale not found in this tenant.");
+      await SendErrorsAsync(400, ct);
+      return;
+    }
 
     var user = await db.FieldUsers.FirstOrDefaultAsync(u => u.Id == req.UserId && u.TenantId == tenantId, ct);
-    if (user is null) { await SendErrorsAsync(400, ct); return; }
+    if (user is null)
+    {
+      AddError("userId", "User not found in this tenant.");
+      await SendErrorsAsync(400, ct);
+      return;
+    }
 
     visit.UserId = req.UserId;
     visit.PointOfSaleId = req.PointOfSaleId;
