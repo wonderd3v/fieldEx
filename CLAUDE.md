@@ -1,39 +1,36 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+Guidance for Claude Code working in this repository.
 
 ## Project Overview
 
-**FieldEx** — a field sales management SaaS (Involves Stage competitor) for tracking mercaderistas, points of sale (PDVs), visits, surveys, goals, and products. Multi-tenant architecture with role-based access (Director, Supervisor, Mercaderista).
+**FieldEx** — field sales management SaaS (Involves Stage competitor). Tracks mercaderistas, points of sale (PDVs), visits, surveys, goals, and products. Multi-tenant, role-based access: Director > Supervisor > Mercaderista.
 
 ## Commands
 
-### Backend (.NET 9, run from `backend/`)
+### Backend (.NET 9 — run from `backend/`)
 ```bash
-# Run API (http://localhost:5000, Swagger at /swagger)
-dotnet run --project src/wonderd3v.Web --launch-profile http
-
-# Run all tests
+dotnet run --project src/wonderd3v.Web --launch-profile http  # http://localhost:5000, Swagger at /swagger
 dotnet test
-
-# Run a single test project
 dotnet test tests/wonderd3v.UnitTests
 dotnet test tests/wonderd3v.IntegrationTests
 dotnet test tests/wonderd3v.FunctionalTests
 
-# Add EF Core migration (run from backend/src/wonderd3v.Web/)
+# EF Core migration (from backend/src/wonderd3v.Web/)
 dotnet ef migrations add MIGRATIONNAME -c AppDbContext -p ../wonderd3v.Infrastructure/wonderd3v.Infrastructure.csproj -s wonderd3v.Web.csproj -o Data/Migrations
-
-# Update database
 dotnet ef database update -c AppDbContext -p ../wonderd3v.Infrastructure/wonderd3v.Infrastructure.csproj -s wonderd3v.Web.csproj
 ```
 
-### Frontend (React 19 + Vite, run from `frontend/`)
+### Frontend (React 19 + Vite — run from `frontend/`)
 ```bash
-npm run dev       # Dev server at http://localhost:5173
+npm run dev       # http://localhost:5173
 npm run build     # TypeScript check + production build
-npm run lint      # ESLint
-npm run preview   # Preview production build
+npm run lint
+```
+
+### Infrastructure
+```bash
+docker compose up   # PostgreSQL — auto-migrates and seeds on backend startup
 ```
 
 ## Architecture
@@ -42,39 +39,120 @@ npm run preview   # Preview production build
 
 ```
 backend/src/
-├── wonderd3v.Core           # Domain models, interfaces, no external deps
+├── wonderd3v.Core           # Domain models, interfaces — no external deps
 │   └── FieldExAggregate/    # Tenant, User, PointOfSale, Product, Visit, Survey, Goal
-├── wonderd3v.Infrastructure # EF Core (PostgreSQL/Npgsql), repositories, seed data
-│   └── Data/                # AppDbContext, migrations, FieldExSeedData.cs
-├── wonderd3v.UseCases       # MediatR commands/queries (legacy, minimal use)
-└── wonderd3v.Web            # FastEndpoints API, JWT auth, Program.cs
-    └── FieldEx/             # Endpoint folders: Auth/, Dashboard/, Goals/, PDVs/, etc.
+├── wonderd3v.Infrastructure # EF Core (PostgreSQL/Npgsql), AppDbContext, FieldExSeedData.cs
+│   └── Data/Migrations/     # Single migration: 20260410122530_InitialCreate
+├── wonderd3v.UseCases       # MediatR (legacy, minimal use)
+└── wonderd3v.Web            # FastEndpoints API, JWT, Program.cs
+    └── FieldEx/             # Auth/ Dashboard/ Goals/ Itineraries/ Monitor/ PDVs/ Products/ Surveys/ Users/ Visits/ Coverage/
 ```
 
 **Key conventions:**
-- All endpoints live under `backend/src/wonderd3v.Web/FieldEx/` grouped by feature
-- API routes are prefixed `/api/fieldex/`
-- JWT auth: issuer/audience both `"fieldex"`, key from `Jwt:Key` config (default: `"fieldex-super-secret-key-change-in-prod-2024"`)
+- All endpoints under `backend/src/wonderd3v.Web/FieldEx/` grouped by feature
+- Routes prefixed `/api/fieldex/`
+- Auth: `Claims("tenantId")` on every protected endpoint; `Roles("Director","Supervisor")` for write operations
+- JWT: issuer/audience = `"fieldex"`, key from `Jwt:Key` (default `"fieldex-super-secret-key-change-in-prod-2024"`)
 - CORS allows `localhost:5173` and `localhost:3000`
-- `TreatWarningsAsErrors=true` in all projects — fix all warnings
-- PostgreSQL DB runs via Docker Compose (`docker compose up`). Auto-migrates and seeds on startup via `FieldExSeedData.cs`
+- `TreatWarningsAsErrors=true` in all projects — fix all warnings, zero tolerance
+- Enum deserialization in FastEndpoints is enabled (fix applied in bff282e)
 
 ### Frontend — React 19 + TypeScript + Vite
 
 ```
 frontend/src/
-├── lib/api.ts      # All API calls + all TypeScript types (single source of truth)
-├── pages/          # One file per route: Dashboard, PDVs, Users, Visits, Products, Goals, Surveys, Login, SelectEnvironment
-├── components/     # Layout.tsx (shell with sidebar navigation)
-└── main.tsx        # Router setup
+├── lib/api.ts      # ALL API calls + ALL shared TypeScript types (single source of truth)
+├── pages/          # One file per route (see page inventory below)
+├── components/     # Layout.tsx (sidebar shell)
+└── main.tsx        # Router setup (React Router)
 ```
 
 **Key conventions:**
-- All API functions and shared types live in `src/lib/api.ts`
-- State management via React Query (`@tanstack/react-query`)
-- Auth state stored in `localStorage` (`token`, `user` keys)
-- Axios base URL is `/api/fieldex` — Vite proxies to `localhost:5000` in dev (check `vite.config.ts`)
-- Tailwind CSS v4 with `@tailwindcss/vite` plugin (no `tailwind.config.js`)
+- All API functions and types in `src/lib/api.ts` — never scatter types across pages
+- State via React Query (`@tanstack/react-query`) — invalidate on mutations
+- Auth in `localStorage`: keys `token` and `user`
+- Axios base URL `/api/fieldex` — Vite proxies to `localhost:5000`
+- Tailwind CSS v4 with `@tailwindcss/vite` plugin — no `tailwind.config.js`
+- Derive selected item from query cache by id (not separate state) to prevent stale state
+- Remount forms on mode switch (create vs edit) to clear stale field values
+
+## Implemented API Endpoints
+
+| Method | Route | Roles | Notes |
+|--------|-------|-------|-------|
+| POST | `/auth/login` | public | Returns JWT |
+| GET | `/tenants` | public | For SelectEnvironment page |
+| GET | `/dashboard` | any | Stats summary |
+| GET | `/pdvs` | any | |
+| GET | `/pdvs/{id}` | any | |
+| POST | `/pdvs` | any | |
+| PUT | `/pdvs/{id}` | any | |
+| DELETE | `/pdvs/{id}` | any | |
+| GET | `/users` | any | |
+| POST | `/users` | Dir/Sup | |
+| PUT | `/users/{id}` | Dir/Sup | |
+| GET | `/products` | any | |
+| POST | `/products` | Dir/Sup | |
+| PUT | `/products/{id}` | Dir/Sup | |
+| PATCH | `/products/{id}/toggle-active` | Dir/Sup | |
+| GET | `/visits?date=` | any | Optional date filter |
+| POST | `/visits` | Dir/Sup | |
+| PUT | `/visits/{id}` | Dir/Sup | |
+| DELETE | `/visits/{id}` | Dir/Sup | Cancel |
+| POST | `/visits/{id}/checkin` | any | Broadcasts via SignalR |
+| POST | `/visits/{id}/checkout` | any | Broadcasts via SignalR |
+| GET | `/itineraries` | any | Promoter sees own only |
+| GET | `/itineraries/{id}` | any | |
+| POST | `/itineraries` | Dir/Sup | Materializes scheduled visits on create |
+| PUT | `/itineraries/{id}` | Dir/Sup | Purges future Scheduled, re-materializes |
+| DELETE | `/itineraries/{id}` | Dir/Sup | Soft-deactivate + purge future Scheduled |
+| POST | `/itineraries/{id}/reactivate` | Dir/Sup | Re-enables + re-materializes |
+| POST | `/itineraries/preview` | Dir/Sup | Returns 14-day dates for a day mask |
+| GET | `/surveys` | any | |
+| GET | `/goals` | any | |
+| POST | `/goals` | any | |
+| PUT | `/goals/{id}` | any | |
+| DELETE | `/goals/{id}` | any | |
+| GET | `/coverage` | any | |
+
+**SignalR hub:** `FieldMonitorHub` at `/hubs/fieldmonitor` — checkin/checkout push updates to MonitorPage.
+
+## Domain Models (Core)
+
+**Visit:** statuses = `Scheduled | InProgress | Completed | Justified | Missed | Cancelled`. Has checkin/checkout geo coords, `PerfectStoreScore` (0–100), `Notes`, survey responses.
+
+**Goal:** types = `VisitCoverage | PerfectStore | ProductPresence | Sales`. periods = `Daily | Weekly | Monthly`. `ProgressPercent` computed from `CurrentValue/TargetValue`.
+
+**PointOfSale:** geo-located store. Users assigned to PDVs for visits.
+
+**Product:** has `IsActive` toggle, `ImageUrl`.
+
+**User (FieldUser):** role = `Director | Supervisor | Mercaderista`. Belongs to a Tenant.
+
+**VisitItinerary:** recurring visit schedule template. Has `DaysOfWeekMask` (bitmask: Mon=1 … Sun=64), optional `TimeOfDay` and `EndDate`, boolean `IsActive` (soft-delete). Background `ItineraryMaterializerService` runs every 6 hours, calls `MaterializeAsync` to create `Visit` (Scheduled) rows for a 14-day rolling window using `ItineraryDateCalculator.EnumerateDates`. Deactivation purges future Scheduled visits via `PurgeFutureScheduledAsync`.
+
+## Implemented Pages
+
+| Page | Status | Features |
+|------|--------|---------|
+| Login | Done | JWT login, tenant select redirect |
+| SelectEnvironment | Done | Tenant picker |
+| Dashboard | Done | KPI cards |
+| PDVs | Done | List + detail panel + Create/Edit/Delete |
+| Users | Done | List + Create/Edit |
+| Products | Done | List + detail panel + Create/Edit/Deactivate/Reactivate |
+| Visits | Done | List + detail panel + Create/Edit/Cancel, date filter |
+| Goals | Done | List + detail panel + Create/Edit/Delete |
+| Itinerarios | Done | List + filters + detail panel + Create/Edit/Deactivate/Reactivate, live 14-day preview |
+| Surveys | Partial | List only, no CRUD |
+| Monitor | Done | Real-time field view via SignalR |
+| Coverage | Done | Coverage report view |
+
+## RBAC Summary
+
+- **Director:** full access to all operations
+- **Supervisor:** same write access as Director for most entities
+- **Mercaderista:** read-only + checkin/checkout on own visits
 
 ## Demo Credentials
 
@@ -82,6 +160,19 @@ frontend/src/
 - `carlos.martinez` / `123456` — Supervisor
 - `ana.rodriguez` / `123456` — Mercaderista
 
-## Planned Next Features
+## Next / Planned Features
 
-Map view on PDVs, Goals CRUD, Alert system, Tienda Perfecta scoring, Smart Routes, Image Recognition, mobile app (React Native Expo), SignalR real-time, reports/exports, multi-language (es/en/pt).
+Priority order (approximate):
+1. **Surveys CRUD** — create/edit/delete survey templates with questions
+2. **Map view on PDVs** — geo pins (Leaflet or Mapbox)
+3. **Tienda Perfecta scoring** — automated perfect store scoring per visit
+4. **Alert system** — notifications for missed visits, low scores
+5. **Image Recognition** — shelf photo analysis
+6. **Reports/Exports** — PDF/Excel exports
+7. **Mobile app** — React Native Expo
+8. **Multi-language** — es/en/pt
+
+## Docs
+
+- `docs/superpowers/plans/` — implementation plans per feature (Goals, PDVs, Products, Visits, Coverage, Infra)
+- `docs/architecture-decisions/` — ADRs (e.g., adr-001-dotnet-di-adoption.md)
