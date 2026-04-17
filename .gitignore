@@ -9,3 +9,4 @@ backend/**/obj/
 frontend/node_modules/
 frontend/dist/
 /src/
+memory/
