@@ -57,6 +57,10 @@ builder.Services.AddCors(options =>
           .AllowCredentials());
 });
 
+builder.Services.AddScoped<wonderd3v.Web.FieldEx.Itineraries.IItineraryMaterializer,
+                             wonderd3v.Web.FieldEx.Itineraries.ItineraryMaterializer>();
+builder.Services.AddHostedService<wonderd3v.Web.FieldEx.Itineraries.ItineraryMaterializerService>();
+
 builder.Services.AddFastEndpoints()
                 .SwaggerDocument(o => { o.ShortSchemaNames = true; });
 

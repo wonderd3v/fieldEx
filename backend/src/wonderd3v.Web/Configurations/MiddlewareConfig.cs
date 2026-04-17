@@ -35,17 +35,18 @@ public static class MiddlewareConfig
   {
     using var scope = app.Services.CreateScope();
     var services = scope.ServiceProvider;
+    var logger = services.GetRequiredService<ILogger<Program>>();
+
+    var context = services.GetRequiredService<AppDbContext>();
+    await context.Database.MigrateAsync(); // failure here must crash startup — don't swallow
 
     try
     {
-      var context = services.GetRequiredService<AppDbContext>();
-      await context.Database.MigrateAsync();
       await SeedData.InitializeAsync(context);
       await FieldExSeedData.SeedAsync(context);
     }
     catch (Exception ex)
     {
-      var logger = services.GetRequiredService<ILogger<Program>>();
       logger.LogError(ex, "An error occurred seeding the DB. {exceptionMessage}", ex.Message);
     }
   }
