@@ -123,6 +123,15 @@ public static class FieldExSeedData
     };
     await db.VisitItineraries.AddRangeAsync(itineraries);
 
+    // ── Itinerary Tasks ────────────────────────────────────────────────────────
+    var itineraryTasks = new List<ItineraryTask>
+    {
+      new() { Id = 1, ItineraryId = 1, Order = 1, Type = VisitTaskType.Photo,     Title = "Foto del planograma",           IsRequired = true, MinPhotos = 2 },
+      new() { Id = 2, ItineraryId = 1, Order = 2, Type = VisitTaskType.Checklist, Title = "Verificar precios actualizados", IsRequired = true },
+      new() { Id = 3, ItineraryId = 1, Order = 3, Type = VisitTaskType.Numeric,   Title = "Conteo de facings",              IsRequired = true, NumericUnit = "unidades" },
+    };
+    await db.ItineraryTasks.AddRangeAsync(itineraryTasks);
+
     await db.SaveChangesAsync();
 
     // Reset PostgreSQL identity sequences so new inserts don't conflict with seeded IDs.
@@ -135,5 +144,6 @@ public static class FieldExSeedData
     await db.Database.ExecuteSqlRawAsync("SELECT setval(pg_get_serial_sequence('\"Visits\"', 'Id'), COALESCE(MAX(\"Id\"), 1)) FROM \"Visits\"");
     await db.Database.ExecuteSqlRawAsync("SELECT setval(pg_get_serial_sequence('\"Goals\"', 'Id'), COALESCE(MAX(\"Id\"), 1)) FROM \"Goals\"");
     await db.Database.ExecuteSqlRawAsync("SELECT setval(pg_get_serial_sequence('\"VisitItineraries\"', 'Id'), COALESCE(MAX(\"Id\"), 1)) FROM \"VisitItineraries\"");
+    await db.Database.ExecuteSqlRawAsync("SELECT setval(pg_get_serial_sequence('\"ItineraryTasks\"', 'Id'), COALESCE(MAX(\"Id\"), 1)) FROM \"ItineraryTasks\"");
   }
 }
