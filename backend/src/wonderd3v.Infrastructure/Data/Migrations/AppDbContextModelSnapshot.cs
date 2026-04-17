@@ -442,6 +442,9 @@ namespace wonderd3v.Infrastructure.Data.Migrations
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<int?>("ItineraryId")
+                        .HasColumnType("integer");
+
                     b.Property<string>("JustificationReason")
                         .HasColumnType("text");
 
@@ -471,11 +474,74 @@ namespace wonderd3v.Infrastructure.Data.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("ItineraryId");
+
                     b.HasIndex("PointOfSaleId");
 
                     b.HasIndex("UserId");
 
+                    b.HasIndex("TenantId", "UserId", "PointOfSaleId", "PlannedDate");
+
                     b.ToTable("Visits");
+                });
+
+            modelBuilder.Entity("wonderd3v.Core.FieldExAggregate.VisitItinerary", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<byte>("DaysOfWeekMask")
+                        .HasColumnType("smallint");
+
+                    b.Property<DateOnly?>("EndDate")
+                        .HasColumnType("date");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<int>("PointOfSaleId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateOnly>("StartDate")
+                        .HasColumnType("date");
+
+                    b.Property<int?>("SurveyId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("integer");
+
+                    b.Property<TimeOnly?>("TimeOfDay")
+                        .HasColumnType("time without time zone");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PointOfSaleId");
+
+                    b.HasIndex("SurveyId");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("TenantId", "UserId", "IsActive");
+
+                    b.ToTable("VisitItineraries");
                 });
 
             modelBuilder.Entity("wonderd3v.Core.ContributorAggregate.Contributor", b =>
@@ -562,6 +628,11 @@ namespace wonderd3v.Infrastructure.Data.Migrations
 
             modelBuilder.Entity("wonderd3v.Core.FieldExAggregate.Visit", b =>
                 {
+                    b.HasOne("wonderd3v.Core.FieldExAggregate.VisitItinerary", "Itinerary")
+                        .WithMany()
+                        .HasForeignKey("ItineraryId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("wonderd3v.Core.FieldExAggregate.PointOfSale", "PointOfSale")
                         .WithMany()
                         .HasForeignKey("PointOfSaleId")
@@ -574,7 +645,35 @@ namespace wonderd3v.Infrastructure.Data.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.Navigation("Itinerary");
+
                     b.Navigation("PointOfSale");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("wonderd3v.Core.FieldExAggregate.VisitItinerary", b =>
+                {
+                    b.HasOne("wonderd3v.Core.FieldExAggregate.PointOfSale", "PointOfSale")
+                        .WithMany()
+                        .HasForeignKey("PointOfSaleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("wonderd3v.Core.FieldExAggregate.Survey", "Survey")
+                        .WithMany()
+                        .HasForeignKey("SurveyId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("wonderd3v.Core.FieldExAggregate.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("PointOfSale");
+
+                    b.Navigation("Survey");
 
                     b.Navigation("User");
                 });

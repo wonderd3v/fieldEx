@@ -23,10 +23,12 @@ public class Visit : EntityBase, IAggregateRoot
   public string? JustificationReason { get; set; }
   public int? PerfectStoreScore { get; set; } // 0-100
 
+  public int? ItineraryId { get; set; }
   public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
 
   public User? User { get; set; }
   public PointOfSale? PointOfSale { get; set; }
+  public VisitItinerary? Itinerary { get; set; }
 
   private readonly List<SurveyResponse> _responses = [];
   public IReadOnlyCollection<SurveyResponse> Responses => _responses.AsReadOnly();

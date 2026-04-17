@@ -113,6 +113,16 @@ public static class FieldExSeedData
     };
     await db.Goals.AddRangeAsync(goals);
 
+    // ── Itineraries ────────────────────────────────────────────────────────────
+    var itineraries = new List<VisitItinerary>
+    {
+      new() { Id = 1, TenantId = 4, UserId = 3, PointOfSaleId = 1, SurveyId = 1, Name = "Ana - La Sirena (Lun/Mié/Vie)", DaysOfWeekMask = DayMask.Mon | DayMask.Wed | DayMask.Fri, TimeOfDay = new TimeOnly(9, 0), StartDate = today, IsActive = true },
+      new() { Id = 2, TenantId = 4, UserId = 3, PointOfSaleId = 2, SurveyId = 1, Name = "Ana - Jumbo Acropolis (Mar/Jue)", DaysOfWeekMask = DayMask.Tue | DayMask.Thu, TimeOfDay = new TimeOnly(11, 0), StartDate = today, IsActive = true },
+      new() { Id = 3, TenantId = 4, UserId = 4, PointOfSaleId = 3, SurveyId = 1, Name = "Luis - Nacional Bella Vista (Lun/Jue)", DaysOfWeekMask = DayMask.Mon | DayMask.Thu, TimeOfDay = new TimeOnly(10, 0), StartDate = today, IsActive = true },
+      new() { Id = 4, TenantId = 4, UserId = 5, PointOfSaleId = 5, SurveyId = 2, Name = "María - Bravo Piantini (Lun-Vie)", DaysOfWeekMask = DayMask.Weekdays, TimeOfDay = new TimeOnly(8, 30), StartDate = today, IsActive = true },
+    };
+    await db.VisitItineraries.AddRangeAsync(itineraries);
+
     await db.SaveChangesAsync();
 
     // Reset PostgreSQL identity sequences so new inserts don't conflict with seeded IDs.
@@ -124,5 +134,6 @@ public static class FieldExSeedData
     await db.Database.ExecuteSqlRawAsync("SELECT setval(pg_get_serial_sequence('\"SurveyQuestions\"', 'Id'), COALESCE(MAX(\"Id\"), 1)) FROM \"SurveyQuestions\"");
     await db.Database.ExecuteSqlRawAsync("SELECT setval(pg_get_serial_sequence('\"Visits\"', 'Id'), COALESCE(MAX(\"Id\"), 1)) FROM \"Visits\"");
     await db.Database.ExecuteSqlRawAsync("SELECT setval(pg_get_serial_sequence('\"Goals\"', 'Id'), COALESCE(MAX(\"Id\"), 1)) FROM \"Goals\"");
+    await db.Database.ExecuteSqlRawAsync("SELECT setval(pg_get_serial_sequence('\"VisitItineraries\"', 'Id'), COALESCE(MAX(\"Id\"), 1)) FROM \"VisitItineraries\"");
   }
 }

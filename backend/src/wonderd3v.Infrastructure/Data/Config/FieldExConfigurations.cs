@@ -64,6 +64,11 @@ public class VisitConfiguration : IEntityTypeConfiguration<Visit>
            .WithOne()
            .HasForeignKey(r => r.VisitId)
            .OnDelete(DeleteBehavior.Cascade);
+    builder.HasOne(v => v.Itinerary)
+           .WithMany()
+           .HasForeignKey(v => v.ItineraryId)
+           .OnDelete(DeleteBehavior.Restrict);
+    builder.HasIndex(v => new { v.TenantId, v.UserId, v.PointOfSaleId, v.PlannedDate });
   }
 }
 
@@ -76,3 +81,16 @@ public class GoalConfiguration : IEntityTypeConfiguration<Goal>
     builder.Property(g => g.CurrentValue).HasColumnType("decimal(18,2)");
   }
 }
+
+public class VisitItineraryConfiguration : IEntityTypeConfiguration<VisitItinerary>
+{
+  public void Configure(EntityTypeBuilder<VisitItinerary> builder)
+  {
+    builder.Property(i => i.Name).HasMaxLength(300).IsRequired();
+    builder.HasOne(i => i.User).WithMany().HasForeignKey(i => i.UserId).OnDelete(DeleteBehavior.Restrict);
+    builder.HasOne(i => i.PointOfSale).WithMany().HasForeignKey(i => i.PointOfSaleId).OnDelete(DeleteBehavior.Restrict);
+    builder.HasOne(i => i.Survey).WithMany().HasForeignKey(i => i.SurveyId).OnDelete(DeleteBehavior.Restrict);
+    builder.HasIndex(i => new { i.TenantId, i.UserId, i.IsActive });
+  }
+}
+
