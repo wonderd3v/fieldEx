@@ -91,6 +91,49 @@ namespace wonderd3v.Infrastructure.Data.Migrations
                     b.ToTable("Goals");
                 });
 
+            modelBuilder.Entity("wonderd3v.Core.FieldExAggregate.ItineraryTask", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<bool>("IsRequired")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("ItineraryId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("MinPhotos")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("NumericUnit")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<int>("Order")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ItineraryId");
+
+                    b.ToTable("ItineraryTasks", (string)null);
+                });
+
             modelBuilder.Entity("wonderd3v.Core.FieldExAggregate.PointOfSale", b =>
                 {
                     b.Property<int>("Id")
@@ -310,6 +353,41 @@ namespace wonderd3v.Infrastructure.Data.Migrations
                     b.HasIndex("VisitId");
 
                     b.ToTable("SurveyResponses");
+                });
+
+            modelBuilder.Entity("wonderd3v.Core.FieldExAggregate.TaskPhoto", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("FilePath")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("ThumbnailPath")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTimeOffset>("UploadedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("UploadedById")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("VisitTaskId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UploadedById");
+
+                    b.HasIndex("VisitTaskId");
+
+                    b.ToTable("TaskPhotos", (string)null);
                 });
 
             modelBuilder.Entity("wonderd3v.Core.FieldExAggregate.Tenant", b =>
@@ -544,6 +622,84 @@ namespace wonderd3v.Infrastructure.Data.Migrations
                     b.ToTable("VisitItineraries");
                 });
 
+            modelBuilder.Entity("wonderd3v.Core.FieldExAggregate.VisitTask", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTimeOffset?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool?>("CompletedBool")
+                        .HasColumnType("boolean");
+
+                    b.Property<decimal?>("CompletedNumericValue")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("CompletedTextValue")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<bool>("IsRequired")
+                        .HasColumnType("boolean");
+
+                    b.Property<int?>("MinPhotos")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("NumericUnit")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<int>("Order")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ReviewComment")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTimeOffset?>("ReviewedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("ReviewedById")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("SourceTaskId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("VisitId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ReviewedById");
+
+                    b.HasIndex("SourceTaskId");
+
+                    b.HasIndex("Status");
+
+                    b.HasIndex("VisitId");
+
+                    b.ToTable("VisitTasks", (string)null);
+                });
+
             modelBuilder.Entity("wonderd3v.Core.ContributorAggregate.Contributor", b =>
                 {
                     b.OwnsOne("wonderd3v.Core.ContributorAggregate.PhoneNumber", "PhoneNumber", b1 =>
@@ -571,6 +727,17 @@ namespace wonderd3v.Infrastructure.Data.Migrations
                         });
 
                     b.Navigation("PhoneNumber");
+                });
+
+            modelBuilder.Entity("wonderd3v.Core.FieldExAggregate.ItineraryTask", b =>
+                {
+                    b.HasOne("wonderd3v.Core.FieldExAggregate.VisitItinerary", "Itinerary")
+                        .WithMany("Tasks")
+                        .HasForeignKey("ItineraryId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Itinerary");
                 });
 
             modelBuilder.Entity("wonderd3v.Core.FieldExAggregate.PointOfSale", b =>
@@ -613,6 +780,25 @@ namespace wonderd3v.Infrastructure.Data.Migrations
                         .HasForeignKey("VisitId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("wonderd3v.Core.FieldExAggregate.TaskPhoto", b =>
+                {
+                    b.HasOne("wonderd3v.Core.FieldExAggregate.User", "UploadedBy")
+                        .WithMany()
+                        .HasForeignKey("UploadedById")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("wonderd3v.Core.FieldExAggregate.VisitTask", "VisitTask")
+                        .WithMany("Photos")
+                        .HasForeignKey("VisitTaskId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("UploadedBy");
+
+                    b.Navigation("VisitTask");
                 });
 
             modelBuilder.Entity("wonderd3v.Core.FieldExAggregate.User", b =>
@@ -678,6 +864,31 @@ namespace wonderd3v.Infrastructure.Data.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("wonderd3v.Core.FieldExAggregate.VisitTask", b =>
+                {
+                    b.HasOne("wonderd3v.Core.FieldExAggregate.User", "ReviewedBy")
+                        .WithMany()
+                        .HasForeignKey("ReviewedById")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("wonderd3v.Core.FieldExAggregate.ItineraryTask", "SourceTask")
+                        .WithMany()
+                        .HasForeignKey("SourceTaskId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("wonderd3v.Core.FieldExAggregate.Visit", "Visit")
+                        .WithMany("Tasks")
+                        .HasForeignKey("VisitId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ReviewedBy");
+
+                    b.Navigation("SourceTask");
+
+                    b.Navigation("Visit");
+                });
+
             modelBuilder.Entity("wonderd3v.Core.FieldExAggregate.Survey", b =>
                 {
                     b.Navigation("Questions");
@@ -693,6 +904,18 @@ namespace wonderd3v.Infrastructure.Data.Migrations
             modelBuilder.Entity("wonderd3v.Core.FieldExAggregate.Visit", b =>
                 {
                     b.Navigation("Responses");
+
+                    b.Navigation("Tasks");
+                });
+
+            modelBuilder.Entity("wonderd3v.Core.FieldExAggregate.VisitItinerary", b =>
+                {
+                    b.Navigation("Tasks");
+                });
+
+            modelBuilder.Entity("wonderd3v.Core.FieldExAggregate.VisitTask", b =>
+                {
+                    b.Navigation("Photos");
                 });
 #pragma warning restore 612, 618
         }

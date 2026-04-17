@@ -94,3 +94,66 @@ public class VisitItineraryConfiguration : IEntityTypeConfiguration<VisitItinera
   }
 }
 
+public class ItineraryTaskConfiguration : IEntityTypeConfiguration<ItineraryTask>
+{
+  public void Configure(EntityTypeBuilder<ItineraryTask> builder)
+  {
+    builder.ToTable("ItineraryTasks");
+    builder.Property(t => t.Title).HasMaxLength(200).IsRequired();
+    builder.Property(t => t.Description).HasMaxLength(500);
+    builder.Property(t => t.NumericUnit).HasMaxLength(50);
+    builder.HasOne(t => t.Itinerary)
+           .WithMany(i => i.Tasks)
+           .HasForeignKey(t => t.ItineraryId)
+           .OnDelete(DeleteBehavior.Cascade);
+    builder.HasIndex(t => t.ItineraryId);
+  }
+}
+
+public class VisitTaskConfiguration : IEntityTypeConfiguration<VisitTask>
+{
+  public void Configure(EntityTypeBuilder<VisitTask> builder)
+  {
+    builder.ToTable("VisitTasks");
+    builder.Property(t => t.Title).HasMaxLength(200).IsRequired();
+    builder.Property(t => t.Description).HasMaxLength(500);
+    builder.Property(t => t.NumericUnit).HasMaxLength(50);
+    builder.Property(t => t.CompletedTextValue).HasMaxLength(2000);
+    builder.Property(t => t.ReviewComment).HasMaxLength(500);
+    builder.Property(t => t.CompletedNumericValue).HasColumnType("decimal(18,2)");
+    builder.HasOne(t => t.Visit)
+           .WithMany(v => v.Tasks)
+           .HasForeignKey(t => t.VisitId)
+           .OnDelete(DeleteBehavior.Cascade);
+    builder.HasOne(t => t.SourceTask)
+           .WithMany()
+           .HasForeignKey(t => t.SourceTaskId)
+           .OnDelete(DeleteBehavior.SetNull);
+    builder.HasOne(t => t.ReviewedBy)
+           .WithMany()
+           .HasForeignKey(t => t.ReviewedById)
+           .OnDelete(DeleteBehavior.SetNull);
+    builder.HasIndex(t => t.VisitId);
+    builder.HasIndex(t => t.Status);
+  }
+}
+
+public class TaskPhotoConfiguration : IEntityTypeConfiguration<TaskPhoto>
+{
+  public void Configure(EntityTypeBuilder<TaskPhoto> builder)
+  {
+    builder.ToTable("TaskPhotos");
+    builder.Property(p => p.FilePath).HasMaxLength(500).IsRequired();
+    builder.Property(p => p.ThumbnailPath).HasMaxLength(500);
+    builder.HasOne(p => p.VisitTask)
+           .WithMany(t => t.Photos)
+           .HasForeignKey(p => p.VisitTaskId)
+           .OnDelete(DeleteBehavior.Cascade);
+    builder.HasOne(p => p.UploadedBy)
+           .WithMany()
+           .HasForeignKey(p => p.UploadedById)
+           .OnDelete(DeleteBehavior.Restrict);
+    builder.HasIndex(p => p.VisitTaskId);
+  }
+}
+

@@ -22,6 +22,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options,
   public DbSet<SurveyResponse> SurveyResponses => Set<SurveyResponse>();
   public DbSet<Goal> Goals => Set<Goal>();
   public DbSet<VisitItinerary> VisitItineraries => Set<VisitItinerary>();
+  public DbSet<ItineraryTask> ItineraryTasks => Set<ItineraryTask>();
+  public DbSet<VisitTask> VisitTasks => Set<VisitTask>();
+  public DbSet<TaskPhoto> TaskPhotos => Set<TaskPhoto>();
 
   protected override void OnModelCreating(ModelBuilder modelBuilder)
   {
