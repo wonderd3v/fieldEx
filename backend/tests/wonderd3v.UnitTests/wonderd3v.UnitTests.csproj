@@ -38,6 +38,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\wonderd3v.Core\wonderd3v.Core.csproj" />
+    <ProjectReference Include="..\..\src\wonderd3v.Infrastructure\wonderd3v.Infrastructure.csproj" />
     <ProjectReference Include="..\..\src\wonderd3v.UseCases\wonderd3v.UseCases.csproj" />
   </ItemGroup>
 
