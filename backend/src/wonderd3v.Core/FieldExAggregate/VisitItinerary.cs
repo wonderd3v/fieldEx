@@ -36,4 +36,5 @@ public class VisitItinerary : EntityBase, IAggregateRoot
   public User? User { get; set; }
   public PointOfSale? PointOfSale { get; set; }
   public Survey? Survey { get; set; }
+  public List<ItineraryTask> Tasks { get; private set; } = [];
 }

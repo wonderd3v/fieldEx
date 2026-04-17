@@ -29,6 +29,7 @@ public class Visit : EntityBase, IAggregateRoot
   public User? User { get; set; }
   public PointOfSale? PointOfSale { get; set; }
   public VisitItinerary? Itinerary { get; set; }
+  public List<VisitTask> Tasks { get; private set; } = [];
 
   private readonly List<SurveyResponse> _responses = [];
   public IReadOnlyCollection<SurveyResponse> Responses => _responses.AsReadOnly();
