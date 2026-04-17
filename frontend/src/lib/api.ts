@@ -126,6 +126,36 @@ export interface Survey {
   questions: { id: number; text: string; type: string; isRequired: boolean; order: number }[]
 }
 
+// Itineraries
+export const DAY_MASK = { Mon: 1, Tue: 2, Wed: 4, Thu: 8, Fri: 16, Sat: 32, Sun: 64 } as const
+export const DAY_LABELS_ES = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'] as const
+export const DAY_MASK_VALUES = [1, 2, 4, 8, 16, 32, 64] as const
+
+export interface Itinerary {
+  id: number; userId: number; userName: string
+  pointOfSaleId: number; pdvName: string
+  surveyId?: number; surveyName?: string
+  name: string; daysOfWeekMask: number
+  timeOfDay?: string; startDate: string; endDate?: string
+  isActive: boolean; upcoming: string[]
+}
+
+export interface CreateItineraryPayload {
+  userId: number; pointOfSaleId: number; surveyId?: number
+  name: string; daysOfWeekMask: number; timeOfDay?: string
+  startDate: string; endDate?: string
+}
+
+export const getItineraries = () => api.get<Itinerary[]>('/itineraries')
+export const getItinerary = (id: number) => api.get<Itinerary>(`/itineraries/${id}`)
+export const createItinerary = (data: CreateItineraryPayload) => api.post<Itinerary>('/itineraries', data)
+export const updateItinerary = (id: number, data: CreateItineraryPayload) => api.put<Itinerary>(`/itineraries/${id}`, data)
+export const deactivateItinerary = (id: number) => api.delete(`/itineraries/${id}`)
+export const reactivateItinerary = (id: number) =>
+  api.post<Itinerary>(`/itineraries/${id}/reactivate`)
+export const previewItinerary = (data: { daysOfWeekMask: number; startDate: string; endDate?: string }) =>
+  api.post<string[]>('/itineraries/preview', data)
+
 // Coverage
 export const getCoverage = () => api.get<CoverageRecord[]>('/coverage')
 
