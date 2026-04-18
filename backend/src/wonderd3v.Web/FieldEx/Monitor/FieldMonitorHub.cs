@@ -10,8 +10,7 @@ public class FieldMonitorHub : Hub
 
   public override async Task OnConnectedAsync()
   {
-    var tenantId = Context.User?.FindFirst("tenantId")?.Value;
-    if (tenantId is not null)
+    if (int.TryParse(Context.User?.FindFirst("tenantId")?.Value, out var tenantId))
       await Groups.AddToGroupAsync(Context.ConnectionId, $"tenant-{tenantId}");
     await base.OnConnectedAsync();
   }
