@@ -156,6 +156,94 @@ export const reactivateItinerary = (id: number) =>
 export const previewItinerary = (data: { daysOfWeekMask: number; startDate: string; endDate?: string }) =>
   api.post<string[]>('/itineraries/preview', data)
 
+// Tasks
+export type VisitTaskType = 'Photo' | 'Checklist' | 'Numeric' | 'Text'
+export type VisitTaskStatus = 'Pending' | 'Completed' | 'Approved' | 'Rejected'
+
+export interface ItineraryTask {
+  id: number
+  itineraryId: number
+  order: number
+  type: VisitTaskType
+  title: string
+  description: string | null
+  isRequired: boolean
+  minPhotos: number | null
+  numericUnit: string | null
+}
+
+export interface TaskPhoto {
+  id: number
+  visitTaskId: number
+  url: string
+  uploadedAt: string
+  uploadedById: number
+}
+
+export interface VisitTask extends Omit<ItineraryTask, 'itineraryId'> {
+  visitId: number
+  sourceTaskId: number | null
+  status: VisitTaskStatus
+  completedNumericValue: number | null
+  completedTextValue: string | null
+  completedBool: boolean | null
+  completedAt: string | null
+  reviewedById: number | null
+  reviewedAt: string | null
+  reviewComment: string | null
+  photos: TaskPhoto[]
+}
+
+export interface CreateItineraryTaskPayload {
+  order: number
+  type: VisitTaskType
+  title: string
+  description?: string | null
+  isRequired: boolean
+  minPhotos?: number | null
+  numericUnit?: string | null
+}
+
+export interface CompleteVisitTaskPayload {
+  numericValue?: number | null
+  textValue?: string | null
+  completedBool?: boolean | null
+}
+
+// ── Itinerary task templates ──────────────────────────────────────────────────
+export const listItineraryTasks = (itineraryId: number) =>
+  api.get<ItineraryTask[]>(`/itineraries/${itineraryId}/tasks`)
+
+export const createItineraryTask = (itineraryId: number, data: CreateItineraryTaskPayload) =>
+  api.post<ItineraryTask>(`/itineraries/${itineraryId}/tasks`, data)
+
+export const updateItineraryTask = (taskId: number, data: CreateItineraryTaskPayload) =>
+  api.put<ItineraryTask>(`/itinerary-tasks/${taskId}`, data)
+
+export const deleteItineraryTask = (taskId: number) =>
+  api.delete(`/itinerary-tasks/${taskId}`)
+
+export const reorderItineraryTasks = (itineraryId: number, items: { id: number; order: number }[]) =>
+  api.put(`/itineraries/${itineraryId}/tasks/reorder`, items)
+
+// ── Visit task operations ─────────────────────────────────────────────────────
+export const listVisitTasks = (visitId: number) =>
+  api.get<VisitTask[]>(`/visits/${visitId}/tasks`)
+
+export const completeVisitTask = ({ taskId, data }: { taskId: number; data: CompleteVisitTaskPayload }) =>
+  api.post<VisitTask>(`/visit-tasks/${taskId}/complete`, data)
+
+export const uploadTaskPhoto = (taskId: number, file: File) => {
+  const form = new FormData()
+  form.append('file', file)
+  return api.post<TaskPhoto>(`/visit-tasks/${taskId}/photos`, form, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  })
+}
+
+export const deleteTaskPhoto = (photoId: number) =>
+  api.delete(`/task-photos/${photoId}`)
+
 // Coverage
 export const getCoverage = () => api.get<CoverageRecord[]>('/coverage')
 
