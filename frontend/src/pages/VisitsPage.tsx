@@ -1,8 +1,9 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { getVisits, getPdvs, getUsers, createVisit, updateVisit, cancelVisit, type Visit, type Pdv, type FieldUser, type CreateVisitRequest } from '../lib/api'
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { MapPin, Clock, CheckCircle, AlertCircle, PlayCircle, Calendar, Search, Star, Plus, Pencil, Trash2, X, ChevronDown, XCircle } from 'lucide-react'
 import { clsx } from 'clsx'
+import TaskList from '../components/TaskList'
 
 const STATUS_CONFIG = {
   Scheduled:  { label: 'Programada',   color: 'bg-gray-100 text-gray-600',    icon: Calendar },
@@ -21,9 +22,12 @@ export default function VisitsPage() {
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [showForm, setShowForm] = useState(false)
   const [editing, setEditing] = useState<Visit | null>(null)
+  const [activeTab, setActiveTab] = useState<'info' | 'tareas'>('info')
 
   const userRole = (JSON.parse(localStorage.getItem('user') || '{}') as { role?: string }).role ?? ''
   const canManage = userRole === 'Director' || userRole === 'Supervisor'
+
+  useEffect(() => { setActiveTab('info') }, [selectedId])
 
   const qc = useQueryClient()
   const { data = [], isLoading } = useQuery({
@@ -158,44 +162,74 @@ export default function VisitsPage() {
             </div>
           </div>
 
-          <div className="space-y-4">
-            <DetailRow label="Promotor" value={selected.userName} />
-            <DetailRow label="Fecha planificada" value={selected.plannedDate} />
-            <div>
-              <p className="text-xs font-medium text-gray-400 uppercase tracking-wide">Estado</p>
-              <span className={clsx('inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded-full font-medium mt-0.5',
-                STATUS_CONFIG[selected.status as keyof typeof STATUS_CONFIG]?.color ?? 'bg-gray-100 text-gray-600')}>
-                {STATUS_CONFIG[selected.status as keyof typeof STATUS_CONFIG]?.label ?? selected.status}
-              </span>
-            </div>
-            {selected.checkInAt && (
-              <DetailRow label="Check-in" value={new Date(selected.checkInAt).toLocaleTimeString('es-DO', { hour: '2-digit', minute: '2-digit' })} />
-            )}
-            {selected.checkOutAt && (
-              <DetailRow label="Check-out" value={new Date(selected.checkOutAt).toLocaleTimeString('es-DO', { hour: '2-digit', minute: '2-digit' })} />
-            )}
-            {selected.checkInAt && selected.checkOutAt && (
-              <DetailRow
-                label="Duración"
-                value={`${Math.round((new Date(selected.checkOutAt).getTime() - new Date(selected.checkInAt).getTime()) / 60000)} min`}
-              />
-            )}
-            {selected.score != null && (
-              <div>
-                <p className="text-xs font-medium text-gray-400 uppercase tracking-wide">Tienda Perfecta</p>
-                <div className="flex items-center gap-1 mt-0.5">
-                  <Star size={14} className="text-amber-400 fill-amber-400" />
-                  <span className="text-sm font-bold text-gray-900">{selected.score}%</span>
-                </div>
-              </div>
-            )}
-            {selected.notes && (
-              <div>
-                <p className="text-xs font-medium text-gray-400 uppercase tracking-wide">Notas</p>
-                <p className="text-sm text-gray-700 mt-0.5 italic">"{selected.notes}"</p>
-              </div>
-            )}
+          {/* Tab bar */}
+          <div className="flex border-b mb-4">
+            {(['info', 'tareas'] as const).map(tab => (
+              <button
+                key={tab}
+                onClick={() => setActiveTab(tab)}
+                className={clsx(
+                  'px-4 py-2 text-sm font-medium transition border-b-2 -mb-px',
+                  activeTab === tab
+                    ? 'border-indigo-600 text-indigo-600'
+                    : 'border-transparent text-gray-500 hover:text-gray-700'
+                )}
+              >
+                {tab === 'info' ? 'Info' : 'Tareas'}
+              </button>
+            ))}
           </div>
+
+          {activeTab === 'info' && (
+            <div className="space-y-4">
+              <DetailRow label="Promotor" value={selected.userName} />
+              <DetailRow label="Fecha planificada" value={selected.plannedDate} />
+              <div>
+                <p className="text-xs font-medium text-gray-400 uppercase tracking-wide">Estado</p>
+                <span className={clsx('inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded-full font-medium mt-0.5',
+                  STATUS_CONFIG[selected.status as keyof typeof STATUS_CONFIG]?.color ?? 'bg-gray-100 text-gray-600')}>
+                  {STATUS_CONFIG[selected.status as keyof typeof STATUS_CONFIG]?.label ?? selected.status}
+                </span>
+              </div>
+              {selected.checkInAt && (
+                <DetailRow label="Check-in" value={new Date(selected.checkInAt).toLocaleTimeString('es-DO', { hour: '2-digit', minute: '2-digit' })} />
+              )}
+              {selected.checkOutAt && (
+                <DetailRow label="Check-out" value={new Date(selected.checkOutAt).toLocaleTimeString('es-DO', { hour: '2-digit', minute: '2-digit' })} />
+              )}
+              {selected.checkInAt && selected.checkOutAt && (
+                <DetailRow
+                  label="Duración"
+                  value={`${Math.round((new Date(selected.checkOutAt).getTime() - new Date(selected.checkInAt).getTime()) / 60000)} min`}
+                />
+              )}
+              {selected.score != null && (
+                <div>
+                  <p className="text-xs font-medium text-gray-400 uppercase tracking-wide">Tienda Perfecta</p>
+                  <div className="flex items-center gap-1 mt-0.5">
+                    <Star size={14} className="text-amber-400 fill-amber-400" />
+                    <span className="text-sm font-bold text-gray-900">{selected.score}%</span>
+                  </div>
+                </div>
+              )}
+              {selected.notes && (
+                <div>
+                  <p className="text-xs font-medium text-gray-400 uppercase tracking-wide">Notas</p>
+                  <p className="text-sm text-gray-700 mt-0.5 italic">"{selected.notes}"</p>
+                </div>
+              )}
+            </div>
+          )}
+
+          {activeTab === 'tareas' && (() => {
+            const canCompleteTask = (() => {
+              try {
+                const u = JSON.parse(localStorage.getItem('user') || '{}') as { role?: string; id?: number }
+                return u.role === 'Director' || u.role === 'Supervisor' || u.id === selected.userId
+              } catch { return false }
+            })()
+            return <TaskList visitId={selected.id} canComplete={canCompleteTask} />
+          })()}
 
           {canManage && selected.status === 'Scheduled' && (
             <>
