@@ -65,7 +65,7 @@ public class GetPdvEndpoint(AppDbContext db) : EndpointWithoutRequest<PdvDto>
 // POST /api/fieldex/pdvs
 public class CreatePdvEndpoint(AppDbContext db) : Endpoint<CreatePdvRequest, PdvDto>
 {
-  public override void Configure() { Post("/api/fieldex/pdvs"); Claims("tenantId"); }
+  public override void Configure() { Post("/api/fieldex/pdvs"); Claims("tenantId"); Roles("Director", "Supervisor"); }
   public override async Task HandleAsync(CreatePdvRequest req, CancellationToken ct)
   {
     var tenantId = int.Parse(User.FindFirst("tenantId")!.Value);
@@ -86,7 +86,7 @@ public class CreatePdvEndpoint(AppDbContext db) : Endpoint<CreatePdvRequest, Pdv
 // PUT /api/fieldex/pdvs/{id}
 public class UpdatePdvEndpoint(AppDbContext db) : Endpoint<UpdatePdvRequest>
 {
-  public override void Configure() { Put("/api/fieldex/pdvs/{id}"); Claims("tenantId"); }
+  public override void Configure() { Put("/api/fieldex/pdvs/{id}"); Claims("tenantId"); Roles("Director", "Supervisor"); }
   public override async Task HandleAsync(UpdatePdvRequest req, CancellationToken ct)
   {
     var tenantId = int.Parse(User.FindFirst("tenantId")!.Value);
@@ -106,7 +106,7 @@ public class UpdatePdvEndpoint(AppDbContext db) : Endpoint<UpdatePdvRequest>
 // DELETE /api/fieldex/pdvs/{id}
 public class DeletePdvEndpoint(AppDbContext db) : EndpointWithoutRequest
 {
-  public override void Configure() { Delete("/api/fieldex/pdvs/{id}"); Claims("tenantId"); }
+  public override void Configure() { Delete("/api/fieldex/pdvs/{id}"); Claims("tenantId"); Roles("Director", "Supervisor"); }
   public override async Task HandleAsync(CancellationToken ct)
   {
     var tenantId = int.Parse(User.FindFirst("tenantId")!.Value);
