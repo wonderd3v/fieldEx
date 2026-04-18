@@ -57,6 +57,10 @@ builder.Services.AddCors(options =>
           .AllowCredentials());
 });
 
+var uploadsRoot = Path.Combine(builder.Environment.ContentRootPath, "uploads");
+builder.Services.AddSingleton<wonderd3v.Infrastructure.Storage.IPhotoStorage>(
+  _ => new wonderd3v.Infrastructure.Storage.LocalPhotoStorage(uploadsRoot));
+
 builder.Services.AddScoped<wonderd3v.Web.FieldEx.Itineraries.IItineraryMaterializer,
                              wonderd3v.Web.FieldEx.Itineraries.ItineraryMaterializer>();
 builder.Services.AddHostedService<wonderd3v.Web.FieldEx.Itineraries.ItineraryMaterializerService>();
