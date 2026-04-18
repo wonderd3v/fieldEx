@@ -72,6 +72,9 @@ builder.Services.AddSignalR();
 
 builder.AddServiceDefaults();
 
+builder.WebHost.ConfigureKestrel(options =>
+  options.Limits.MaxRequestBodySize = 10 * 1024 * 1024); // 10 MB
+
 var app = builder.Build();
 
 app.UseCors();
