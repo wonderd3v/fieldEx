@@ -63,6 +63,7 @@ public class CreateGoalEndpoint(AppDbContext db) : Endpoint<CreateGoalRequest, G
   {
     Post("/api/fieldex/goals");
     Claims("tenantId");
+    Roles("Director", "Supervisor");
   }
 
   public override async Task HandleAsync(CreateGoalRequest req, CancellationToken ct)
@@ -111,6 +112,7 @@ public class UpdateGoalEndpoint(AppDbContext db) : Endpoint<UpdateGoalRequest, G
   {
     Put("/api/fieldex/goals/{id}");
     Claims("tenantId");
+    Roles("Director", "Supervisor");
   }
 
   public override async Task HandleAsync(UpdateGoalRequest req, CancellationToken ct)
@@ -150,6 +152,7 @@ public class DeleteGoalEndpoint(AppDbContext db) : EndpointWithoutRequest
   {
     Delete("/api/fieldex/goals/{id}");
     Claims("tenantId");
+    Roles("Director", "Supervisor");
   }
 
   public override async Task HandleAsync(CancellationToken ct)
