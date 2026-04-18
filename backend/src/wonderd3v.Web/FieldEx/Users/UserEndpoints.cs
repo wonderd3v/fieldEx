@@ -10,7 +10,7 @@ public record UpdateUserRequest(string Name, string Email, string? Phone, string
 
 public class ListUsersEndpoint(AppDbContext db) : EndpointWithoutRequest<List<UserDto>>
 {
-  public override void Configure() { Get("/api/fieldex/users"); Claims("tenantId"); }
+  public override void Configure() { Get("/api/fieldex/users"); Claims("tenantId"); Roles("Director", "Supervisor"); }
   public override async Task HandleAsync(CancellationToken ct)
   {
     var tenantId = int.Parse(User.FindFirst("tenantId")!.Value);
@@ -63,6 +63,8 @@ public class UpdateUserEndpoint(AppDbContext db) : Endpoint<UpdateUserRequest>
   public override void Configure() { Put("/api/fieldex/users/{id}"); Claims("tenantId"); Roles("Director", "Supervisor"); }
   public override async Task HandleAsync(UpdateUserRequest req, CancellationToken ct)
   {
+    var callerRole = User.FindFirst(ClaimTypes.Role)?.Value;
+    if (req.Role == "Director" && callerRole != "Director") { await SendForbiddenAsync(ct); return; }
     var tenantId = int.Parse(User.FindFirst("tenantId")!.Value);
     var id = Route<int>("id");
     var user = await db.FieldUsers.FirstOrDefaultAsync(u => u.Id == id && u.TenantId == tenantId, ct);
