@@ -42,6 +42,8 @@ public class CreateUserEndpoint(AppDbContext db) : Endpoint<CreateUserRequest, U
   public override void Configure() { Post("/api/fieldex/users"); Claims("tenantId"); Roles("Director", "Supervisor"); }
   public override async Task HandleAsync(CreateUserRequest req, CancellationToken ct)
   {
+    var callerRole = User.FindFirst(ClaimTypes.Role)?.Value;
+    if (req.Role == nameof(UserRole.Director) && callerRole != nameof(UserRole.Director)) { await SendForbiddenAsync(ct); return; }
     var tenantId = int.Parse(User.FindFirst("tenantId")!.Value);
     var user = new User
     {
@@ -64,7 +66,7 @@ public class UpdateUserEndpoint(AppDbContext db) : Endpoint<UpdateUserRequest>
   public override async Task HandleAsync(UpdateUserRequest req, CancellationToken ct)
   {
     var callerRole = User.FindFirst(ClaimTypes.Role)?.Value;
-    if (req.Role == "Director" && callerRole != "Director") { await SendForbiddenAsync(ct); return; }
+    if (req.Role == nameof(UserRole.Director) && callerRole != nameof(UserRole.Director)) { await SendForbiddenAsync(ct); return; }
     var tenantId = int.Parse(User.FindFirst("tenantId")!.Value);
     var id = Route<int>("id");
     var user = await db.FieldUsers.FirstOrDefaultAsync(u => u.Id == id && u.TenantId == tenantId, ct);
