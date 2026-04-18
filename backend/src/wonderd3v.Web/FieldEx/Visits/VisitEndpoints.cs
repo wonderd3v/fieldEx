@@ -165,13 +165,13 @@ public class CheckInEndpoint(AppDbContext db, IHubContext<FieldMonitorHub> hub) 
       .FirstOrDefaultAsync(v => v.Id == id && v.TenantId == tenantId, ct);
     if (visit == null) { await SendNotFoundAsync(ct); return; }
 
-    var isPromoter = role is null || role == nameof(UserRole.Promoter);
-    if (isPromoter && visit.UserId != userId) { await SendForbiddenAsync(ct); return; }
+    var isElevatedRole = role == nameof(UserRole.Director) || role == nameof(UserRole.Supervisor);
+    if (!isElevatedRole && visit.UserId != userId) { await SendForbiddenAsync(ct); return; }
 
-    if (visit.Status == VisitStatus.InProgress || visit.Status == VisitStatus.Completed)
+    if (visit.Status != VisitStatus.Scheduled)
     {
-      await SendAsync(new { error = "Visit already checked in" }, 409, ct);
-      return;
+      AddError("status", "Visit cannot be checked in from its current status.");
+      await SendErrorsAsync(409, ct); return;
     }
 
     visit.Status = VisitStatus.InProgress;
@@ -205,13 +205,13 @@ public class CheckOutEndpoint(AppDbContext db, IHubContext<FieldMonitorHub> hub)
       .FirstOrDefaultAsync(v => v.Id == id && v.TenantId == tenantId, ct);
     if (visit == null) { await SendNotFoundAsync(ct); return; }
 
-    var isPromoter = role is null || role == nameof(UserRole.Promoter);
-    if (isPromoter && visit.UserId != userId) { await SendForbiddenAsync(ct); return; }
+    var isElevatedRole = role == nameof(UserRole.Director) || role == nameof(UserRole.Supervisor);
+    if (!isElevatedRole && visit.UserId != userId) { await SendForbiddenAsync(ct); return; }
 
     if (visit.Status != VisitStatus.InProgress)
     {
-      await SendAsync(new { error = "Visit is not in progress" }, 400, ct);
-      return;
+      AddError("status", "Visit is not in progress.");
+      await SendErrorsAsync(400, ct); return;
     }
 
     visit.Status = VisitStatus.Completed;
