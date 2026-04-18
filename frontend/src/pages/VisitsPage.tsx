@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { getVisits, getPdvs, getUsers, createVisit, updateVisit, cancelVisit, type Visit, type Pdv, type FieldUser, type CreateVisitRequest } from '../lib/api'
+import { getUser } from '../lib/auth'
 import { useState, useEffect } from 'react'
 import { MapPin, Clock, CheckCircle, AlertCircle, PlayCircle, Calendar, Search, Star, Plus, Pencil, Trash2, X, ChevronDown, XCircle } from 'lucide-react'
 import { clsx } from 'clsx'
@@ -24,7 +25,8 @@ export default function VisitsPage() {
   const [editing, setEditing] = useState<Visit | null>(null)
   const [activeTab, setActiveTab] = useState<'info' | 'tareas'>('info')
 
-  const userRole = (JSON.parse(localStorage.getItem('user') || '{}') as { role?: string }).role ?? ''
+  const currentUser = getUser()
+  const userRole = currentUser?.role ?? ''
   const canManage = userRole === 'Director' || userRole === 'Supervisor'
 
   useEffect(() => { setActiveTab('info') }, [selectedId])
@@ -35,6 +37,7 @@ export default function VisitsPage() {
     queryFn: () => getVisits(date).then(r => r.data),
   })
   const selected = data.find(v => v.id === selectedId) ?? null
+  const canCompleteTask = canManage || currentUser?.id === selected?.userId
   const { data: pdvs = [] } = useQuery({ queryKey: ['pdvs'], queryFn: () => getPdvs().then(r => r.data) })
   const { data: users = [] } = useQuery({ queryKey: ['users'], queryFn: () => getUsers().then(r => r.data) })
 
@@ -221,15 +224,9 @@ export default function VisitsPage() {
             </div>
           )}
 
-          {activeTab === 'tareas' && (() => {
-            const canCompleteTask = (() => {
-              try {
-                const u = JSON.parse(localStorage.getItem('user') || '{}') as { role?: string; id?: number }
-                return u.role === 'Director' || u.role === 'Supervisor' || u.id === selected.userId
-              } catch { return false }
-            })()
-            return <TaskList visitId={selected.id} canComplete={canCompleteTask} />
-          })()}
+          {activeTab === 'tareas' && (
+            <TaskList visitId={selected.id} canComplete={canCompleteTask} />
+          )}
 
           {canManage && selected.status === 'Scheduled' && (
             <>

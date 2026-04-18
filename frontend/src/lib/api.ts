@@ -28,7 +28,7 @@ api.interceptors.response.use(
 
 // Auth
 export const login = (username: string, password: string) =>
-  api.post<{ accessToken: string; username: string; name: string; role: string }>('/auth/login', { username, password })
+  api.post<{ accessToken: string; id: number; username: string; name: string; role: string }>('/auth/login', { username, password })
 
 export const getTenants = () =>
   api.get<Tenant[]>('/auth/tenants')

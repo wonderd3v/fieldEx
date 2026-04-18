@@ -119,7 +119,7 @@ export default function TaskList({ visitId, canComplete }: Props) {
     <div>
       <p className="text-xs text-gray-500 mb-2">{done}/{total} tareas requeridas completadas</p>
       {tasks.map(t => (
-        <TaskRow key={t.id} task={t} visitId={visitId} canComplete={canComplete} />
+        <TaskRow key={`${t.id}-${t.status}`} task={t} visitId={visitId} canComplete={canComplete} />
       ))}
     </div>
   )

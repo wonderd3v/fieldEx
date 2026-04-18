@@ -18,7 +18,7 @@ export default function LoginPage() {
     setError('')
     try {
       const res = await login(username, password)
-      setAuth(res.data.accessToken, { username: res.data.username, name: res.data.name, role: res.data.role })
+      setAuth(res.data.accessToken, { id: res.data.id, username: res.data.username, name: res.data.name, role: res.data.role })
       navigate('/select-environment')
     } catch {
       setError('Usuario o contraseña incorrectos')

@@ -8,7 +8,7 @@ using wonderd3v.Infrastructure.Data;
 namespace wonderd3v.Web.FieldEx.Auth;
 
 public record LoginRequest(string Username, string Password);
-public record LoginResponse(string AccessToken, string Username, string Name, string Role);
+public record LoginResponse(string AccessToken, int Id, string Username, string Name, string Role);
 
 public class LoginEndpoint(AppDbContext db, IConfiguration config) : Endpoint<LoginRequest, LoginResponse>
 {
@@ -33,7 +33,7 @@ public class LoginEndpoint(AppDbContext db, IConfiguration config) : Endpoint<Lo
     await db.SaveChangesAsync(ct);
 
     var token = GenerateToken(user, config);
-    await SendOkAsync(new LoginResponse(token, user.Username, user.Name, user.Role.ToString()), ct);
+    await SendOkAsync(new LoginResponse(token, user.Id, user.Username, user.Name, user.Role.ToString()), ct);
   }
 
   public static string GenerateToken(User user, IConfiguration config)

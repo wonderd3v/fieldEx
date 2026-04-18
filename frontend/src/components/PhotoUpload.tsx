@@ -32,7 +32,7 @@ export default function PhotoUpload({ taskId, visitId, photos, minPhotos, disabl
           <div key={p.id} className="relative group w-16 h-16">
             <img src={p.url} alt="evidencia" className="w-16 h-16 object-cover rounded border" />
             {!disabled && (
-              <button onClick={() => deleteMut.mutate(p.id)}
+              <button type="button" onClick={() => deleteMut.mutate(p.id)}
                 className="absolute top-0 right-0 hidden group-hover:flex bg-red-600 text-white rounded-full p-0.5">
                 <Trash2 size={10} />
               </button>
@@ -40,14 +40,14 @@ export default function PhotoUpload({ taskId, visitId, photos, minPhotos, disabl
           </div>
         ))}
         {!disabled && (
-          <button onClick={() => inputRef.current?.click()}
+          <button type="button" onClick={() => inputRef.current?.click()}
             disabled={uploadMut.isPending}
             className="w-16 h-16 border-2 border-dashed border-gray-300 rounded flex items-center justify-center text-gray-400 hover:border-indigo-400 hover:text-indigo-500">
             <Camera size={20} />
           </button>
         )}
       </div>
-      {minPhotos && (
+      {minPhotos != null && (
         <p className="text-xs text-gray-400 mt-1">
           {photos.length}/{minPhotos} foto{minPhotos !== 1 ? 's' : ''} requerida{minPhotos !== 1 ? 's' : ''}
         </p>
