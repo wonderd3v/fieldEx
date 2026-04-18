@@ -2,8 +2,10 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   getItineraries, createItinerary, updateItinerary, deactivateItinerary, reactivateItinerary, previewItinerary,
   getUsers, getPdvs, getSurveys,
+  listItineraryTasks, createItineraryTask, updateItineraryTask, deleteItineraryTask,
   DAY_MASK_VALUES, DAY_LABELS_ES,
   type Itinerary, type CreateItineraryPayload, type FieldUser, type Pdv, type Survey,
+  type ItineraryTask, type CreateItineraryTaskPayload, type VisitTaskType,
 } from '../lib/api'
 import { useState, useMemo, useEffect, useRef } from 'react'
 import { Search, Plus, Calendar, Pencil, X, ChevronDown, ArrowRight } from 'lucide-react'
@@ -20,6 +22,148 @@ function recurrenceSummary(mask: number, timeOfDay: string | null | undefined): 
     .filter(Boolean)
     .join(', ')
   return timeOfDay ? `${labels} · ${timeOfDay}` : labels
+}
+
+const TASK_TYPE_LABELS: Record<VisitTaskType, string> = {
+  Photo: 'Foto', Checklist: 'Check', Numeric: 'Numérico', Text: 'Texto',
+}
+
+function ItineraryTaskPanel({ itineraryId, canManage }: { itineraryId: number; canManage: boolean }) {
+  const qc = useQueryClient()
+  const { data: tasks = [] } = useQuery({
+    queryKey: ['itinerary-tasks', itineraryId],
+    queryFn: () => listItineraryTasks(itineraryId).then(r => r.data),
+  })
+
+  const [showForm, setShowForm] = useState(false)
+  const [editingTask, setEditingTask] = useState<ItineraryTask | null>(null)
+  const [form, setForm] = useState<CreateItineraryTaskPayload>({
+    order: 1, type: 'Checklist', title: '', isRequired: true,
+  })
+
+  const invalidate = () => qc.invalidateQueries({ queryKey: ['itinerary-tasks', itineraryId] })
+
+  const createMut = useMutation({
+    mutationFn: (data: CreateItineraryTaskPayload) => createItineraryTask(itineraryId, data),
+    onSuccess: () => { invalidate(); setShowForm(false) },
+  })
+  const updateMut = useMutation({
+    mutationFn: ({ id, data }: { id: number; data: CreateItineraryTaskPayload }) => updateItineraryTask(id, data),
+    onSuccess: () => { invalidate(); setEditingTask(null) },
+  })
+  const deleteMut = useMutation({
+    mutationFn: deleteItineraryTask,
+    onSuccess: invalidate,
+  })
+
+  const openCreate = () => {
+    setForm({ order: (tasks.length + 1), type: 'Checklist', title: '', isRequired: true })
+    setShowForm(true)
+    setEditingTask(null)
+  }
+
+  const openEdit = (t: ItineraryTask) => {
+    setForm({ order: t.order, type: t.type, title: t.title, description: t.description ?? undefined, isRequired: t.isRequired, minPhotos: t.minPhotos ?? undefined, numericUnit: t.numericUnit ?? undefined })
+    setEditingTask(t)
+    setShowForm(false)
+  }
+
+  const submit = () => {
+    if (!form.title.trim()) return
+    if (editingTask) updateMut.mutate({ id: editingTask.id, data: form })
+    else createMut.mutate(form)
+  }
+
+  return (
+    <div className="mt-4 border-t pt-4">
+      <div className="flex items-center justify-between mb-2">
+        <span className="text-sm font-semibold text-gray-700">Tareas</span>
+        {canManage && (
+          <button onClick={openCreate} className="text-xs text-indigo-600 hover:underline flex items-center gap-1">
+            <Plus size={12} /> Agregar
+          </button>
+        )}
+      </div>
+
+      {tasks.map(t => (
+        <div key={t.id} className={clsx('flex items-start gap-2 py-1.5 border-b last:border-0', editingTask?.id === t.id && 'bg-indigo-50 rounded px-1')}>
+          <span className={clsx('text-xs px-1.5 py-0.5 rounded font-medium shrink-0', {
+            'bg-blue-100 text-blue-700': t.type === 'Photo',
+            'bg-green-100 text-green-700': t.type === 'Checklist',
+            'bg-amber-100 text-amber-700': t.type === 'Numeric',
+            'bg-gray-100 text-gray-600': t.type === 'Text',
+          })}>{TASK_TYPE_LABELS[t.type]}</span>
+          <div className="flex-1 min-w-0">
+            {editingTask?.id === t.id ? (
+              <div className="flex flex-col gap-1">
+                <input value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))}
+                  className="text-xs border rounded px-2 py-1 w-full" placeholder="Título" />
+                <div className="flex gap-1">
+                  <select value={form.type} onChange={e => setForm(f => ({ ...f, type: e.target.value as VisitTaskType }))}
+                    className="text-xs border rounded px-1 py-1">
+                    {(['Photo', 'Checklist', 'Numeric', 'Text'] as VisitTaskType[]).map(v => (
+                      <option key={v} value={v}>{TASK_TYPE_LABELS[v]}</option>
+                    ))}
+                  </select>
+                  <button onClick={submit} disabled={updateMut.isPending}
+                    className="text-xs bg-indigo-600 text-white px-2 py-1 rounded hover:bg-indigo-700">
+                    Guardar
+                  </button>
+                  <button onClick={() => setEditingTask(null)} className="text-xs text-gray-500 hover:underline">
+                    Cancelar
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <span className="text-sm text-gray-800">{t.title}{!t.isRequired && <span className="text-xs text-gray-400 ml-1">(opcional)</span>}</span>
+            )}
+          </div>
+          {canManage && editingTask?.id !== t.id && (
+            <div className="flex gap-1 shrink-0">
+              <button onClick={() => openEdit(t)} className="text-gray-400 hover:text-indigo-600"><Pencil size={13} /></button>
+              <button onClick={() => deleteMut.mutate(t.id)} disabled={deleteMut.isPending}
+                className="text-gray-400 hover:text-red-500"><X size={13} /></button>
+            </div>
+          )}
+        </div>
+      ))}
+
+      {showForm && (
+        <div className="mt-2 flex flex-col gap-1 bg-gray-50 rounded p-2">
+          <input value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))}
+            className="text-xs border rounded px-2 py-1" placeholder="Título de la tarea" />
+          <div className="flex gap-1">
+            <select value={form.type} onChange={e => setForm(f => ({ ...f, type: e.target.value as VisitTaskType }))}
+              className="text-xs border rounded px-1 py-1 flex-1">
+              {(['Photo', 'Checklist', 'Numeric', 'Text'] as VisitTaskType[]).map(v => (
+                <option key={v} value={v}>{TASK_TYPE_LABELS[v]}</option>
+              ))}
+            </select>
+            <label className="flex items-center gap-1 text-xs text-gray-600">
+              <input type="checkbox" checked={form.isRequired} onChange={e => setForm(f => ({ ...f, isRequired: e.target.checked }))} />
+              Requerida
+            </label>
+          </div>
+          {form.type === 'Photo' && (
+            <input type="number" min={1} value={form.minPhotos ?? 1}
+              onChange={e => setForm(f => ({ ...f, minPhotos: Number(e.target.value) }))}
+              className="text-xs border rounded px-2 py-1" placeholder="Mín. fotos" />
+          )}
+          {form.type === 'Numeric' && (
+            <input value={form.numericUnit ?? ''} onChange={e => setForm(f => ({ ...f, numericUnit: e.target.value }))}
+              className="text-xs border rounded px-2 py-1" placeholder="Unidad (ej: unidades)" />
+          )}
+          <div className="flex gap-1">
+            <button onClick={submit} disabled={createMut.isPending}
+              className="text-xs bg-indigo-600 text-white px-2 py-1 rounded hover:bg-indigo-700">
+              Guardar
+            </button>
+            <button onClick={() => setShowForm(false)} className="text-xs text-gray-500 hover:underline">Cancelar</button>
+          </div>
+        </div>
+      )}
+    </div>
+  )
 }
 
 export default function ItinerariesPage() {
@@ -264,6 +408,8 @@ export default function ItinerariesPage() {
               </div>
             </div>
           )}
+
+          <ItineraryTaskPanel itineraryId={selected.id} canManage={canManage} />
 
           {canManage && (
             <button
