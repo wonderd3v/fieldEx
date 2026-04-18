@@ -156,12 +156,23 @@ public class CheckInEndpoint(AppDbContext db, IHubContext<FieldMonitorHub> hub) 
   public override async Task HandleAsync(CheckInRequest req, CancellationToken ct)
   {
     var tenantId = int.Parse(User.FindFirst("tenantId")!.Value);
+    var userId = int.Parse(User.FindFirst(ClaimTypes.NameIdentifier)!.Value);
+    var role = User.FindFirst(ClaimTypes.Role)?.Value;
     var id = Route<int>("id");
     var visit = await db.Visits
       .Include(v => v.User)
       .Include(v => v.PointOfSale)
       .FirstOrDefaultAsync(v => v.Id == id && v.TenantId == tenantId, ct);
     if (visit == null) { await SendNotFoundAsync(ct); return; }
+
+    var isPromoter = role is null || role == nameof(UserRole.Promoter);
+    if (isPromoter && visit.UserId != userId) { await SendForbiddenAsync(ct); return; }
+
+    if (visit.Status == VisitStatus.InProgress || visit.Status == VisitStatus.Completed)
+    {
+      await SendAsync(new { error = "Visit already checked in" }, 409, ct);
+      return;
+    }
 
     visit.Status = VisitStatus.InProgress;
     visit.CheckInAt = DateTimeOffset.UtcNow;
@@ -185,12 +196,23 @@ public class CheckOutEndpoint(AppDbContext db, IHubContext<FieldMonitorHub> hub)
   public override async Task HandleAsync(CheckOutRequest req, CancellationToken ct)
   {
     var tenantId = int.Parse(User.FindFirst("tenantId")!.Value);
+    var userId = int.Parse(User.FindFirst(ClaimTypes.NameIdentifier)!.Value);
+    var role = User.FindFirst(ClaimTypes.Role)?.Value;
     var id = Route<int>("id");
     var visit = await db.Visits
       .Include(v => v.User)
       .Include(v => v.PointOfSale)
       .FirstOrDefaultAsync(v => v.Id == id && v.TenantId == tenantId, ct);
     if (visit == null) { await SendNotFoundAsync(ct); return; }
+
+    var isPromoter = role is null || role == nameof(UserRole.Promoter);
+    if (isPromoter && visit.UserId != userId) { await SendForbiddenAsync(ct); return; }
+
+    if (visit.Status != VisitStatus.InProgress)
+    {
+      await SendAsync(new { error = "Visit is not in progress" }, 400, ct);
+      return;
+    }
 
     visit.Status = VisitStatus.Completed;
     visit.CheckOutAt = DateTimeOffset.UtcNow;
