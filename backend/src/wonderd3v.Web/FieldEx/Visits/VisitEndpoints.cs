@@ -180,7 +180,7 @@ public class CheckInEndpoint(AppDbContext db, IHubContext<FieldMonitorHub> hub) 
     visit.CheckInLongitude = req.Longitude;
     await db.SaveChangesAsync(ct);
 
-    await hub.Clients.All.SendAsync("VisitStatusChanged", new VisitStatusChangedEvent(
+    await hub.Clients.Group($"tenant-{tenantId}").SendAsync("VisitStatusChanged", new VisitStatusChangedEvent(
       visit.Id, visit.UserId, visit.User?.Name ?? "",
       visit.PointOfSaleId, visit.PointOfSale?.Name ?? "",
       "InProgress", req.Latitude, req.Longitude, DateTimeOffset.UtcNow
@@ -232,7 +232,7 @@ public class CheckOutEndpoint(AppDbContext db, IHubContext<FieldMonitorHub> hub)
 
     await db.SaveChangesAsync(ct);
 
-    await hub.Clients.All.SendAsync("VisitStatusChanged", new VisitStatusChangedEvent(
+    await hub.Clients.Group($"tenant-{tenantId}").SendAsync("VisitStatusChanged", new VisitStatusChangedEvent(
       visit.Id, visit.UserId, visit.User?.Name ?? "",
       visit.PointOfSaleId, visit.PointOfSale?.Name ?? "",
       "Completed", req.Latitude, req.Longitude, DateTimeOffset.UtcNow
