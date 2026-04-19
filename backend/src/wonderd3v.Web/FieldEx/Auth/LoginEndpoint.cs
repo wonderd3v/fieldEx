@@ -10,7 +10,7 @@ namespace wonderd3v.Web.FieldEx.Auth;
 public record LoginRequest(string Username, string Password);
 public record LoginResponse(string AccessToken, int Id, string Username, string Name, string Role);
 
-public class LoginEndpoint(AppDbContext db, IConfiguration config, IWebHostEnvironment env) : Endpoint<LoginRequest, LoginResponse>
+public class LoginEndpoint(AppDbContext db, IConfiguration config) : Endpoint<LoginRequest, LoginResponse>
 {
   public override void Configure()
   {
@@ -32,15 +32,14 @@ public class LoginEndpoint(AppDbContext db, IConfiguration config, IWebHostEnvir
     user.LastLoginAt = DateTimeOffset.UtcNow;
     await db.SaveChangesAsync(ct);
 
-    var token = GenerateToken(user, config, env);
+    var token = GenerateToken(user, config);
     await SendOkAsync(new LoginResponse(token, user.Id, user.Username, user.Name, user.Role.ToString()), ct);
   }
 
-  public static string GenerateToken(User user, IConfiguration config, IWebHostEnvironment env)
+  public static string GenerateToken(User user, IConfiguration config)
   {
-    var jwtKey = config["Jwt:Key"] ?? "fieldex-super-secret-key-change-in-prod-2024";
-    if (!env.IsDevelopment() && jwtKey == "fieldex-super-secret-key-change-in-prod-2024")
-      throw new InvalidOperationException("Jwt:Key must be set to a secure value in non-development environments.");
+    var jwtKey = config["Jwt:Key"]
+      ?? throw new InvalidOperationException("Jwt:Key is not configured.");
     var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey));
     var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
     var claims = new[]

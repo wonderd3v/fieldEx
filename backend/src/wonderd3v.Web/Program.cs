@@ -21,9 +21,18 @@ builder.Services.AddOptionConfigs(builder.Configuration, appLogger, builder);
 builder.Services.AddServiceConfigs(appLogger, builder);
 
 // JWT Auth
-var jwtKey = builder.Configuration["Jwt:Key"] ?? "fieldex-super-secret-key-change-in-prod-2024";
-if (!builder.Environment.IsDevelopment() && jwtKey == "fieldex-super-secret-key-change-in-prod-2024")
-    throw new InvalidOperationException("Jwt:Key must be set to a secure value in non-development environments.");
+var jwtKey = builder.Configuration["Jwt:Key"]
+  ?? throw new InvalidOperationException("Jwt:Key is not configured.");
+if (!builder.Environment.IsDevelopment())
+{
+  string[] blockedKeys = [
+    "fieldex-super-secret-key-change-in-prod-2024",
+    "CHANGE-ME-generate-a-secure-random-key-32-chars-minimum"
+  ];
+  if (blockedKeys.Contains(jwtKey) || jwtKey.Length < 32)
+    throw new InvalidOperationException(
+      "Jwt:Key must be a secure random value of at least 32 characters in non-development environments.");
+}
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
   .AddJwtBearer(options =>
   {
