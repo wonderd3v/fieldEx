@@ -15,6 +15,7 @@ public class VisitTaskEndpointTests(CustomWebApplicationFactory<Program> factory
   private readonly HttpClient _client = factory.CreateClient();
   private readonly HttpClient _anaClient = factory.CreateClient();
   private static readonly string Today = DateOnly.FromDateTime(DateTime.Today).ToString("yyyy-MM-dd");
+  private static readonly string Tomorrow = DateOnly.FromDateTime(DateTime.Today.AddDays(1)).ToString("yyyy-MM-dd");
   private bool _adminAuthenticated;
   private bool _anaAuthenticated;
 
@@ -133,11 +134,12 @@ public class VisitTaskEndpointTests(CustomWebApplicationFactory<Program> factory
     await AuthenticateAnaAsync();
 
     // Create an itinerary for user 2 (not Ana, who is user 3) with a task
+    var uniquePdvId = await CreateUniquePdvAsync();
     var itinCreate = new
     {
-      userId = 2, pointOfSaleId = 1, name = $"Not Ana itinerary {Guid.NewGuid()}",
-      daysOfWeekMask = 127, startDate = Today,
-      endDate = DateOnly.FromDateTime(DateTime.Today.AddDays(3)).ToString("yyyy-MM-dd")
+      userId = 2, pointOfSaleId = uniquePdvId, name = $"Not Ana itinerary {Guid.NewGuid()}",
+      daysOfWeekMask = 127, startDate = Tomorrow,
+      endDate = DateOnly.FromDateTime(DateTime.Today.AddDays(15)).ToString("yyyy-MM-dd")
     };
     var itinResp = await _client.PostAsJsonAsync("/api/fieldex/itineraries", itinCreate);
     itinResp.EnsureSuccessStatusCode();
@@ -171,13 +173,24 @@ public class VisitTaskEndpointTests(CustomWebApplicationFactory<Program> factory
 
   // ── Helpers ─────────────────────────────────────────────────────────────────
 
+  private async Task<int> CreateUniquePdvAsync()
+  {
+    var g = Guid.NewGuid().ToString("N")[..8];
+    var pdvResp = await _client.PostAsJsonAsync("/api/fieldex/pdvs",
+      new { name = $"Test PDV {g}", code = $"T-{g}", address = "Test Address" });
+    pdvResp.EnsureSuccessStatusCode();
+    var pdv = await pdvResp.Content.ReadFromJsonAsync<PdvIdDto>();
+    return pdv!.Id;
+  }
+
   private async Task<ItineraryTestDto> CreateItineraryAsync(byte mask = 127)
   {
+    var pdvId = await CreateUniquePdvAsync();
     var create = new
     {
-      userId = 3, pointOfSaleId = 1, name = $"Task test itinerary {Guid.NewGuid()}",
-      daysOfWeekMask = mask, startDate = Today,
-      endDate = DateOnly.FromDateTime(DateTime.Today.AddDays(14)).ToString("yyyy-MM-dd")
+      userId = 3, pointOfSaleId = pdvId, name = $"Task test itinerary {Guid.NewGuid()}",
+      daysOfWeekMask = mask, startDate = Tomorrow,
+      endDate = DateOnly.FromDateTime(DateTime.Today.AddDays(15)).ToString("yyyy-MM-dd")
     };
     var resp = await _client.PostAsJsonAsync("/api/fieldex/itineraries", create);
     resp.EnsureSuccessStatusCode();
@@ -194,9 +207,9 @@ public class VisitTaskEndpointTests(CustomWebApplicationFactory<Program> factory
     // Re-trigger materialization via PUT (which purges + re-materializes with tasks)
     var update = new
     {
-      userId = 3, pointOfSaleId = 1, name = itin.Name,
-      daysOfWeekMask = itin.DaysOfWeekMask, startDate = Today,
-      endDate = DateOnly.FromDateTime(DateTime.Today.AddDays(14)).ToString("yyyy-MM-dd")
+      userId = 3, pointOfSaleId = itin.PointOfSaleId, name = itin.Name,
+      daysOfWeekMask = itin.DaysOfWeekMask, startDate = Tomorrow,
+      endDate = DateOnly.FromDateTime(DateTime.Today.AddDays(15)).ToString("yyyy-MM-dd")
     };
     await _client.PutAsJsonAsync($"/api/fieldex/itineraries/{itin.Id}", update);
 
@@ -235,3 +248,5 @@ file record VisitTaskTestDto(int Id, int VisitId, string Type, string Title, str
 // Local VisitDto variant that includes ItineraryId (public VisitTestDto lacks it)
 file record VisitWithItineraryDto(int Id, int UserId, int PointOfSaleId, int? ItineraryId,
   string Status, string PlannedDate);
+
+file record PdvIdDto(int Id, string Name, string Code, string Address);

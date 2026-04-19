@@ -74,6 +74,7 @@ export const checkIn = (id: number, lat: number, lng: number) =>
   api.post(`/visits/${id}/checkin`, { latitude: lat, longitude: lng })
 export const checkOut = (id: number, data: { latitude: number; longitude: number; notes?: string; perfectStoreScore?: number }) =>
   api.post(`/visits/${id}/checkout`, data)
+export const getPendingReviewVisits = () => api.get<PendingReviewVisit[]>('/visits/pending-review')
 
 // Surveys
 export const getSurveys = () => api.get<Survey[]>('/surveys')
@@ -110,7 +111,11 @@ export interface Product {
 export interface Visit {
   id: number; userId: number; userName: string; pointOfSaleId: number; pdvName: string
   pdvAddress: string; plannedDate: string; status: string; checkInAt?: string
-  checkOutAt?: string; score?: number; notes?: string
+  checkOutAt?: string; score?: number; notes?: string; itineraryId?: number
+}
+export interface PendingReviewVisit {
+  id: number; userId: number; userName: string; pointOfSaleId: number; pdvName: string
+  plannedDate: string; visitStatus: string; tasksAwaitingReview: number; tasksTotal: number
 }
 export interface Goal {
   id: number; name: string; type: string; period: string
@@ -232,6 +237,12 @@ export const listVisitTasks = (visitId: number) =>
 
 export const completeVisitTask = ({ taskId, data }: { taskId: number; data: CompleteVisitTaskPayload }) =>
   api.post<VisitTask>(`/visit-tasks/${taskId}/complete`, data)
+
+export const approveVisitTask = (taskId: number, comment?: string) =>
+  api.post<VisitTask>(`/visit-tasks/${taskId}/approve`, { comment })
+
+export const rejectVisitTask = (taskId: number, comment: string) =>
+  api.post<VisitTask>(`/visit-tasks/${taskId}/reject`, { comment })
 
 export const uploadTaskPhoto = (taskId: number, file: File) => {
   const form = new FormData()

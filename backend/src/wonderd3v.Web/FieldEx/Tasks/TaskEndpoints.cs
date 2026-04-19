@@ -357,3 +357,81 @@ public class DeleteTaskPhotoEndpoint(AppDbContext db, IPhotoStorage photoStorage
     await SendNoContentAsync(ct);
   }
 }
+
+// ── Review endpoints ──────────────────────────────────────────────────────────
+
+public record ApproveVisitTaskRequest(string? Comment);
+public record RejectVisitTaskRequest(string? Comment);
+
+public class ApproveVisitTaskEndpoint(AppDbContext db) : Endpoint<ApproveVisitTaskRequest, VisitTaskDto>
+{
+  public override void Configure()
+  {
+    Post("/api/fieldex/visit-tasks/{taskId}/approve");
+    Claims("tenantId");
+    Roles("Director", "Supervisor");
+  }
+
+  public override async Task HandleAsync(ApproveVisitTaskRequest req, CancellationToken ct)
+  {
+    var tenantId = int.Parse(User.FindFirst("tenantId")!.Value);
+    var reviewerId = int.Parse(User.FindFirst(ClaimTypes.NameIdentifier)!.Value);
+    var taskId = Route<int>("taskId");
+
+    var task = await db.VisitTasks
+      .Include(t => t.Visit)
+      .Include(t => t.Photos)
+      .FirstOrDefaultAsync(t => t.Id == taskId && t.Visit!.TenantId == tenantId, ct);
+    if (task is null) { await SendNotFoundAsync(ct); return; }
+
+    if (task.Status != VisitTaskStatus.Completed)
+    { AddError("status", "Only Completed tasks can be approved."); await SendErrorsAsync(409, ct); return; }
+
+    task.Status = VisitTaskStatus.Approved;
+    task.ReviewedById = reviewerId;
+    task.ReviewedAt = DateTimeOffset.UtcNow;
+    task.ReviewComment = req.Comment;
+    await db.SaveChangesAsync(ct);
+
+    var baseUrl = $"{HttpContext.Request.Scheme}://{HttpContext.Request.Host}";
+    await SendOkAsync(TaskMapper.ToDto(task, baseUrl), ct);
+  }
+}
+
+public class RejectVisitTaskEndpoint(AppDbContext db) : Endpoint<RejectVisitTaskRequest, VisitTaskDto>
+{
+  public override void Configure()
+  {
+    Post("/api/fieldex/visit-tasks/{taskId}/reject");
+    Claims("tenantId");
+    Roles("Director", "Supervisor");
+  }
+
+  public override async Task HandleAsync(RejectVisitTaskRequest req, CancellationToken ct)
+  {
+    var tenantId = int.Parse(User.FindFirst("tenantId")!.Value);
+    var reviewerId = int.Parse(User.FindFirst(ClaimTypes.NameIdentifier)!.Value);
+    var taskId = Route<int>("taskId");
+
+    if (string.IsNullOrWhiteSpace(req.Comment))
+    { AddError("comment", "A rejection comment is required."); await SendErrorsAsync(400, ct); return; }
+
+    var task = await db.VisitTasks
+      .Include(t => t.Visit)
+      .Include(t => t.Photos)
+      .FirstOrDefaultAsync(t => t.Id == taskId && t.Visit!.TenantId == tenantId, ct);
+    if (task is null) { await SendNotFoundAsync(ct); return; }
+
+    if (task.Status != VisitTaskStatus.Completed)
+    { AddError("status", "Only Completed tasks can be rejected."); await SendErrorsAsync(409, ct); return; }
+
+    task.Status = VisitTaskStatus.Rejected;
+    task.ReviewedById = reviewerId;
+    task.ReviewedAt = DateTimeOffset.UtcNow;
+    task.ReviewComment = req.Comment;
+    await db.SaveChangesAsync(ct);
+
+    var baseUrl = $"{HttpContext.Request.Scheme}://{HttpContext.Request.Host}";
+    await SendOkAsync(TaskMapper.ToDto(task, baseUrl), ct);
+  }
+}

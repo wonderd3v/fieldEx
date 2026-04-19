@@ -7,7 +7,8 @@ using wonderd3v.Web.FieldEx.Monitor;
 namespace wonderd3v.Web.FieldEx.Visits;
 
 public record VisitDto(int Id, int UserId, string UserName, int PointOfSaleId, string PdvName, string PdvAddress,
-  string PlannedDate, string Status, DateTimeOffset? CheckInAt, DateTimeOffset? CheckOutAt, int? Score, string? Notes);
+  string PlannedDate, string Status, DateTimeOffset? CheckInAt, DateTimeOffset? CheckOutAt, int? Score, string? Notes,
+  int? ItineraryId);
 
 public record CreateVisitRequest(int UserId, int PointOfSaleId, int? SurveyId, string PlannedDate);
 public record UpdateVisitRequest(int UserId, int PointOfSaleId, string PlannedDate);
@@ -38,7 +39,8 @@ public class ListVisitsEndpoint(AppDbContext db) : EndpointWithoutRequest<List<V
 
     var result = visits.Select(v => new VisitDto(
       v.Id, v.UserId, v.User?.Name ?? "", v.PointOfSaleId, v.PointOfSale?.Name ?? "", v.PointOfSale?.Address ?? "",
-      v.PlannedDate.ToString("yyyy-MM-dd"), v.Status.ToString(), v.CheckInAt, v.CheckOutAt, v.PerfectStoreScore, v.Notes
+      v.PlannedDate.ToString("yyyy-MM-dd"), v.Status.ToString(), v.CheckInAt, v.CheckOutAt, v.PerfectStoreScore, v.Notes,
+      v.ItineraryId
     )).ToList();
     await SendOkAsync(result, ct);
   }
@@ -64,7 +66,7 @@ public class CreateVisitEndpoint(AppDbContext db) : Endpoint<CreateVisitRequest,
     await db.SaveChangesAsync(ct);
     var pdv = await db.PointsOfSale.FindAsync([req.PointOfSaleId], ct);
     var user = await db.FieldUsers.FindAsync([req.UserId], ct);
-    await SendAsync(new VisitDto(visit.Id, visit.UserId, user?.Name ?? "", visit.PointOfSaleId, pdv?.Name ?? "", pdv?.Address ?? "", req.PlannedDate, "Scheduled", null, null, null, null),
+    await SendAsync(new VisitDto(visit.Id, visit.UserId, user?.Name ?? "", visit.PointOfSaleId, pdv?.Name ?? "", pdv?.Address ?? "", req.PlannedDate, "Scheduled", null, null, null, null, null),
       201, ct);
   }
 }
@@ -116,7 +118,7 @@ public class UpdateVisitEndpoint(AppDbContext db) : Endpoint<UpdateVisitRequest,
     await SendOkAsync(new VisitDto(
       visit.Id, visit.UserId, user.Name, visit.PointOfSaleId, pdv.Name, pdv.Address,
       visit.PlannedDate.ToString("yyyy-MM-dd"), visit.Status.ToString(),
-      visit.CheckInAt, visit.CheckOutAt, visit.PerfectStoreScore, visit.Notes
+      visit.CheckInAt, visit.CheckOutAt, visit.PerfectStoreScore, visit.Notes, visit.ItineraryId
     ), ct);
   }
 }
@@ -147,6 +149,42 @@ public class CancelVisitEndpoint(AppDbContext db) : EndpointWithoutRequest
     visit.Status = VisitStatus.Cancelled;
     await db.SaveChangesAsync(ct);
     await SendNoContentAsync(ct);
+  }
+}
+
+public record PendingReviewVisitDto(
+  int Id, int UserId, string UserName, int PointOfSaleId, string PdvName,
+  string PlannedDate, string VisitStatus, int TasksAwaitingReview, int TasksTotal);
+
+public class GetPendingReviewVisitsEndpoint(AppDbContext db) : EndpointWithoutRequest<List<PendingReviewVisitDto>>
+{
+  public override void Configure()
+  {
+    Get("/api/fieldex/visits/pending-review");
+    Claims("tenantId");
+    Roles("Director", "Supervisor");
+  }
+
+  public override async Task HandleAsync(CancellationToken ct)
+  {
+    var tenantId = int.Parse(User.FindFirst("tenantId")!.Value);
+
+    var visits = await db.Visits
+      .Include(v => v.User)
+      .Include(v => v.PointOfSale)
+      .Include(v => v.Tasks)
+      .Where(v => v.TenantId == tenantId && v.Tasks.Any(t => t.Status == VisitTaskStatus.Completed))
+      .OrderByDescending(v => v.PlannedDate)
+      .ToListAsync(ct);
+
+    var result = visits.Select(v => new PendingReviewVisitDto(
+      v.Id, v.UserId, v.User?.Name ?? "", v.PointOfSaleId, v.PointOfSale?.Name ?? "",
+      v.PlannedDate.ToString("yyyy-MM-dd"), v.Status.ToString(),
+      v.Tasks.Count(t => t.Status == VisitTaskStatus.Completed),
+      v.Tasks.Count
+    )).ToList();
+
+    await SendOkAsync(result, ct);
   }
 }
 
