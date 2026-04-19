@@ -5,7 +5,10 @@
     <PackageReference Include="Ardalis.SharedKernel" />
     <PackageReference Include="Ardalis.Specification.EntityFrameworkCore" />
     <PackageReference Include="Azure.Identity" />
-    <PackageReference Include="MailKit" />
+    <!-- NU1902 suppressed: email feature not active in MVP; address when email is implemented -->
+    <PackageReference Include="MailKit">
+      <NoWarn>NU1902</NoWarn>
+    </PackageReference>
     <PackageReference Include="MediatR" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" PrivateAssets="all" />

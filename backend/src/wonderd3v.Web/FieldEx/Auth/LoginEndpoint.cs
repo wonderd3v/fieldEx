@@ -38,7 +38,9 @@ public class LoginEndpoint(AppDbContext db, IConfiguration config) : Endpoint<Lo
 
   public static string GenerateToken(User user, IConfiguration config)
   {
-    var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(config["Jwt:Key"] ?? "fieldex-super-secret-key-change-in-prod-2024"));
+    var jwtKey = config["Jwt:Key"]
+      ?? throw new InvalidOperationException("Jwt:Key is not configured.");
+    var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey));
     var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
     var claims = new[]
     {

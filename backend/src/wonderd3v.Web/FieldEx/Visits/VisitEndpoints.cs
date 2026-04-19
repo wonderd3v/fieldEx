@@ -156,6 +156,8 @@ public class CheckInEndpoint(AppDbContext db, IHubContext<FieldMonitorHub> hub) 
   public override async Task HandleAsync(CheckInRequest req, CancellationToken ct)
   {
     var tenantId = int.Parse(User.FindFirst("tenantId")!.Value);
+    var userId = int.Parse(User.FindFirst(ClaimTypes.NameIdentifier)!.Value);
+    var role = User.FindFirst(ClaimTypes.Role)?.Value;
     var id = Route<int>("id");
     var visit = await db.Visits
       .Include(v => v.User)
@@ -163,13 +165,22 @@ public class CheckInEndpoint(AppDbContext db, IHubContext<FieldMonitorHub> hub) 
       .FirstOrDefaultAsync(v => v.Id == id && v.TenantId == tenantId, ct);
     if (visit == null) { await SendNotFoundAsync(ct); return; }
 
+    var isElevatedRole = role == nameof(UserRole.Director) || role == nameof(UserRole.Supervisor);
+    if (!isElevatedRole && visit.UserId != userId) { await SendForbiddenAsync(ct); return; }
+
+    if (visit.Status != VisitStatus.Scheduled)
+    {
+      AddError("status", "Visit cannot be checked in from its current status.");
+      await SendErrorsAsync(409, ct); return;
+    }
+
     visit.Status = VisitStatus.InProgress;
     visit.CheckInAt = DateTimeOffset.UtcNow;
     visit.CheckInLatitude = req.Latitude;
     visit.CheckInLongitude = req.Longitude;
     await db.SaveChangesAsync(ct);
 
-    await hub.Clients.All.SendAsync("VisitStatusChanged", new VisitStatusChangedEvent(
+    await hub.Clients.Group($"tenant-{tenantId}").SendAsync("VisitStatusChanged", new VisitStatusChangedEvent(
       visit.Id, visit.UserId, visit.User?.Name ?? "",
       visit.PointOfSaleId, visit.PointOfSale?.Name ?? "",
       "InProgress", req.Latitude, req.Longitude, DateTimeOffset.UtcNow
@@ -185,12 +196,23 @@ public class CheckOutEndpoint(AppDbContext db, IHubContext<FieldMonitorHub> hub)
   public override async Task HandleAsync(CheckOutRequest req, CancellationToken ct)
   {
     var tenantId = int.Parse(User.FindFirst("tenantId")!.Value);
+    var userId = int.Parse(User.FindFirst(ClaimTypes.NameIdentifier)!.Value);
+    var role = User.FindFirst(ClaimTypes.Role)?.Value;
     var id = Route<int>("id");
     var visit = await db.Visits
       .Include(v => v.User)
       .Include(v => v.PointOfSale)
       .FirstOrDefaultAsync(v => v.Id == id && v.TenantId == tenantId, ct);
     if (visit == null) { await SendNotFoundAsync(ct); return; }
+
+    var isElevatedRole = role == nameof(UserRole.Director) || role == nameof(UserRole.Supervisor);
+    if (!isElevatedRole && visit.UserId != userId) { await SendForbiddenAsync(ct); return; }
+
+    if (visit.Status != VisitStatus.InProgress)
+    {
+      AddError("status", "Visit is not in progress.");
+      await SendErrorsAsync(400, ct); return;
+    }
 
     visit.Status = VisitStatus.Completed;
     visit.CheckOutAt = DateTimeOffset.UtcNow;
@@ -210,7 +232,7 @@ public class CheckOutEndpoint(AppDbContext db, IHubContext<FieldMonitorHub> hub)
 
     await db.SaveChangesAsync(ct);
 
-    await hub.Clients.All.SendAsync("VisitStatusChanged", new VisitStatusChangedEvent(
+    await hub.Clients.Group($"tenant-{tenantId}").SendAsync("VisitStatusChanged", new VisitStatusChangedEvent(
       visit.Id, visit.UserId, visit.User?.Name ?? "",
       visit.PointOfSaleId, visit.PointOfSale?.Name ?? "",
       "Completed", req.Latitude, req.Longitude, DateTimeOffset.UtcNow

@@ -245,8 +245,8 @@ public class CompleteVisitTaskEndpoint(AppDbContext db) : Endpoint<CompleteVisit
       .FirstOrDefaultAsync(t => t.Id == taskId && t.Visit!.TenantId == tenantId, ct);
     if (task is null) { await SendNotFoundAsync(ct); return; }
 
-    var isPromoter = role is null || role == nameof(UserRole.Promoter);
-    if (isPromoter && task.Visit!.UserId != userId)
+    var isElevatedRole = role == nameof(UserRole.Director) || role == nameof(UserRole.Supervisor);
+    if (!isElevatedRole && task.Visit!.UserId != userId)
     { await SendForbiddenAsync(ct); return; }
 
     if (task.Status == VisitTaskStatus.Approved)
@@ -290,8 +290,8 @@ public class UploadTaskPhotoEndpoint(AppDbContext db, IPhotoStorage photoStorage
       .FirstOrDefaultAsync(t => t.Id == taskId && t.Visit!.TenantId == tenantId, ct);
     if (task is null) { await SendNotFoundAsync(ct); return; }
 
-    var isPromoter = role is null || role == nameof(UserRole.Promoter);
-    if (isPromoter && task.Visit!.UserId != userId)
+    var isElevatedRole = role == nameof(UserRole.Director) || role == nameof(UserRole.Supervisor);
+    if (!isElevatedRole && task.Visit!.UserId != userId)
     { await SendForbiddenAsync(ct); return; }
 
     var file = Files.FirstOrDefault();
@@ -347,8 +347,8 @@ public class DeleteTaskPhotoEndpoint(AppDbContext db, IPhotoStorage photoStorage
       .FirstOrDefaultAsync(p => p.Id == photoId && p.VisitTask!.Visit!.TenantId == tenantId, ct);
     if (photo is null) { await SendNotFoundAsync(ct); return; }
 
-    var isPromoter = role is null || role == nameof(UserRole.Promoter);
-    if (isPromoter && photo.VisitTask!.Visit!.UserId != userId)
+    var isElevatedRole = role == nameof(UserRole.Director) || role == nameof(UserRole.Supervisor);
+    if (!isElevatedRole && photo.VisitTask!.Visit!.UserId != userId)
     { await SendForbiddenAsync(ct); return; }
 
     await photoStorage.DeleteAsync(photo.FilePath, ct);
