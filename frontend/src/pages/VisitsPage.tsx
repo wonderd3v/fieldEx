@@ -29,7 +29,10 @@ export default function VisitsPage() {
   const userRole = currentUser?.role ?? ''
   const canManage = userRole === 'Director' || userRole === 'Supervisor'
 
-  useEffect(() => { setActiveTab('info') }, [selectedId])
+  useEffect(() => {
+    const t = setTimeout(() => setActiveTab('info'), 0)
+    return () => clearTimeout(t)
+  }, [selectedId])
 
   const qc = useQueryClient()
   const { data = [], isLoading } = useQuery({
