@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 import { HubConnectionBuilder, type HubConnection } from '@microsoft/signalr'
 
 export interface VisitStatusChangedEvent {
@@ -18,10 +18,12 @@ export function useMonitorHub(
   onConnectionChange: (connected: boolean) => void,
 ) {
   const onEventRef = useRef(onEvent)
-  onEventRef.current = onEvent
-
   const onConnectionChangeRef = useRef(onConnectionChange)
-  onConnectionChangeRef.current = onConnectionChange
+
+  useLayoutEffect(() => {
+    onEventRef.current = onEvent
+    onConnectionChangeRef.current = onConnectionChange
+  })
 
   const connectionRef = useRef<HubConnection | null>(null)
 

@@ -490,9 +490,9 @@ function ItineraryForm({ itinerary, promoters, pdvs, surveys, onSubmit, onCancel
     set('daysOfWeekMask', (form.daysOfWeekMask ^ bit) as number)
 
   useEffect(() => {
-    if (form.daysOfWeekMask === 0 || !form.startDate) { setPreview([]); return }
     if (debounceRef.current) clearTimeout(debounceRef.current)
     debounceRef.current = setTimeout(() => {
+      if (form.daysOfWeekMask === 0 || !form.startDate) { setPreview([]); return }
       previewItinerary({
         daysOfWeekMask: form.daysOfWeekMask,
         startDate: form.startDate,
