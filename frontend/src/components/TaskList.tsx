@@ -1,5 +1,8 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { listVisitTasks, completeVisitTask, type VisitTask, type VisitTaskStatus } from '../lib/api'
+import {
+  listVisitTasks, completeVisitTask, approveVisitTask, rejectVisitTask,
+  type VisitTask, type VisitTaskStatus,
+} from '../lib/api'
 import PhotoUpload from './PhotoUpload'
 import { clsx } from 'clsx'
 import { CheckCircle, Clock, XCircle } from 'lucide-react'
@@ -12,11 +15,25 @@ const STATUS_CONFIG: Record<VisitTaskStatus, { label: string; icon: React.ReactN
   Rejected:  { label: 'Rechazada',  icon: <XCircle size={13} />,      className: 'text-red-700 bg-red-100' },
 }
 
-function TaskRow({ task, visitId, canComplete }: { task: VisitTask; visitId: number; canComplete: boolean }) {
+function TaskRow({
+  task, visitId, canComplete, canReview,
+}: {
+  task: VisitTask
+  visitId: number
+  canComplete: boolean
+  canReview: boolean
+}) {
   const qc = useQueryClient()
   const [numVal, setNumVal] = useState(task.completedNumericValue?.toString() ?? '')
   const [textVal, setTextVal] = useState(task.completedTextValue ?? '')
   const [boolVal, setBoolVal] = useState(task.completedBool ?? false)
+  const [rejectComment, setRejectComment] = useState('')
+  const [showRejectForm, setShowRejectForm] = useState(false)
+
+  const invalidate = () => {
+    qc.invalidateQueries({ queryKey: ['visit-tasks', visitId] })
+    qc.invalidateQueries({ queryKey: ['pending-review-visits'] })
+  }
 
   const completeMut = useMutation({
     mutationFn: () => completeVisitTask({
@@ -28,6 +45,20 @@ function TaskRow({ task, visitId, canComplete }: { task: VisitTask; visitId: num
       },
     }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['visit-tasks', visitId] }),
+  })
+
+  const approveMut = useMutation({
+    mutationFn: () => approveVisitTask(task.id),
+    onSuccess: invalidate,
+  })
+
+  const rejectMut = useMutation({
+    mutationFn: () => rejectVisitTask(task.id, rejectComment),
+    onSuccess: () => {
+      invalidate()
+      setShowRejectForm(false)
+      setRejectComment('')
+    },
   })
 
   const alreadyDone = task.status === 'Completed' || task.status === 'Approved'
@@ -83,10 +114,66 @@ function TaskRow({ task, visitId, canComplete }: { task: VisitTask; visitId: num
           )}
 
           {canComplete && !alreadyDone && (task.type !== 'Photo' || task.photos.length > 0) && (
-            <button onClick={() => completeMut.mutate()} disabled={completeMut.isPending}
-              className="mt-2 text-xs bg-indigo-600 text-white px-3 py-1 rounded hover:bg-indigo-700 disabled:opacity-50">
+            <button
+              type="button"
+              onClick={() => completeMut.mutate()}
+              disabled={completeMut.isPending}
+              className="mt-2 text-xs bg-indigo-600 text-white px-3 py-1 rounded hover:bg-indigo-700 disabled:opacity-50"
+            >
               {completeMut.isPending ? 'Guardando...' : 'Marcar completada'}
             </button>
+          )}
+
+          {canReview && task.status === 'Completed' && (
+            <div className="mt-2">
+              {!showRejectForm ? (
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => approveMut.mutate()}
+                    disabled={approveMut.isPending}
+                    className="text-xs bg-green-600 text-white px-3 py-1 rounded hover:bg-green-700 disabled:opacity-50"
+                  >
+                    {approveMut.isPending ? 'Aprobando...' : 'Aprobar'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowRejectForm(true)}
+                    className="text-xs bg-red-600 text-white px-3 py-1 rounded hover:bg-red-700"
+                  >
+                    Rechazar
+                  </button>
+                </div>
+              ) : (
+                <div className="flex flex-col gap-1.5">
+                  <textarea
+                    value={rejectComment}
+                    onChange={e => setRejectComment(e.target.value)}
+                    className="border rounded px-2 py-1 text-sm w-full"
+                    rows={2}
+                    placeholder="Motivo del rechazo (requerido)..."
+                    autoFocus
+                  />
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => rejectMut.mutate()}
+                      disabled={!rejectComment.trim() || rejectMut.isPending}
+                      className="text-xs bg-red-600 text-white px-3 py-1 rounded hover:bg-red-700 disabled:opacity-50"
+                    >
+                      {rejectMut.isPending ? 'Rechazando...' : 'Confirmar rechazo'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => { setShowRejectForm(false); setRejectComment('') }}
+                      className="text-xs text-gray-500 hover:underline"
+                    >
+                      Cancelar
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
           )}
         </div>
 
@@ -101,9 +188,10 @@ function TaskRow({ task, visitId, canComplete }: { task: VisitTask; visitId: num
 interface Props {
   visitId: number
   canComplete: boolean
+  canReview?: boolean
 }
 
-export default function TaskList({ visitId, canComplete }: Props) {
+export default function TaskList({ visitId, canComplete, canReview = false }: Props) {
   const { data: tasks = [], isLoading } = useQuery({
     queryKey: ['visit-tasks', visitId],
     queryFn: () => listVisitTasks(visitId).then(r => r.data),
@@ -119,7 +207,7 @@ export default function TaskList({ visitId, canComplete }: Props) {
     <div>
       <p className="text-xs text-gray-500 mb-2">{done}/{total} tareas requeridas completadas</p>
       {tasks.map(t => (
-        <TaskRow key={`${t.id}-${t.status}`} task={t} visitId={visitId} canComplete={canComplete} />
+        <TaskRow key={`${t.id}-${t.status}`} task={t} visitId={visitId} canComplete={canComplete} canReview={canReview} />
       ))}
     </div>
   )

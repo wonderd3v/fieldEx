@@ -228,7 +228,7 @@ export default function VisitsPage() {
           )}
 
           {activeTab === 'tareas' && (
-            <TaskList visitId={selected.id} canComplete={canCompleteTask} />
+            <TaskList visitId={selected.id} canComplete={canCompleteTask} canReview={canManage} />
           )}
 
           {canManage && selected.status === 'Scheduled' && (

@@ -3,7 +3,8 @@ import { clearAuth, getUser } from '../lib/auth'
 import { ROLE_LABELS } from '../lib/api'
 import {
   LayoutDashboard, Store, Users, Package, MapPin, ClipboardList,
-  Target, Bell, Settings, Zap, LogOut, ChevronDown, Activity, Radio, BarChart2, CalendarClock
+  Target, Bell, Settings, Zap, LogOut, ChevronDown, Activity, Radio, BarChart2, CalendarClock,
+  ListChecks,
 } from 'lucide-react'
 import { clsx } from 'clsx'
 import { useState } from 'react'
@@ -17,6 +18,7 @@ const NAV = [
   { label: 'Itinerarios', icon: CalendarClock, to: '/itineraries', roles: ['Director', 'Supervisor'] },
   { label: 'Monitor de campo', icon: Radio, to: '/monitor', roles: ['Director', 'Supervisor'] },
   { label: 'Cobertura', icon: BarChart2, to: '/coverage', roles: ['Director', 'Supervisor'] },
+  { label: 'Cola de revisión', icon: ListChecks, to: '/review-queue', roles: ['Director', 'Supervisor'] },
   { label: 'Encuestas', icon: ClipboardList, to: '/surveys' },
   { label: 'Metas', icon: Target, to: '/goals' },
   { label: 'Alertas', icon: Bell, to: '/alerts' },
