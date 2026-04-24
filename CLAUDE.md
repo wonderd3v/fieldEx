@@ -28,6 +28,20 @@ npm run build     # TypeScript check + production build
 npm run lint
 ```
 
+### Mobile (React Native + Expo SDK 54 — run from `mobile/`)
+```bash
+npx expo start            # Metro bundler — scan QR with Expo Go (Android) or press 'a' for emulator
+npx expo start --android  # Launch directly on Android emulator
+
+# Build APK for sideload (requires EAS account):
+eas build -p android --profile preview
+```
+
+**Demo creds (mercaderista only):** `ana.rodriguez` / `123456`
+
+**Physical device setup:** Copy `.env.example` → `.env`, set `API_BASE_URL` to your LAN IP.
+Android emulator uses `10.0.2.2` by default (already in `app.json` extra).
+
 ### Infrastructure
 ```bash
 docker compose up   # PostgreSQL — auto-migrates and seeds on backend startup
@@ -56,6 +70,45 @@ backend/src/
 - CORS allows `localhost:5173` and `localhost:3000`
 - `TreatWarningsAsErrors=true` in all projects — fix all warnings, zero tolerance
 - Enum deserialization in FastEndpoints is enabled (fix applied in bff282e)
+
+### Mobile — React Native + Expo SDK 54
+
+```
+mobile/
+├── app/
+│   ├── _layout.tsx           # Root: QueryClient + SafeArea + AuthProvider + NavigationGuard
+│   ├── index.tsx             # Route guard → /login or /(tabs)/visits
+│   ├── login.tsx             # Login screen (Mercaderista only — rejects Director/Supervisor)
+│   └── (tabs)/
+│       ├── _layout.tsx       # Tab bar + logout button
+│       ├── visits.tsx        # Today's visits list (FlatList + pull-to-refresh)
+│       └── visit/[id].tsx    # Visit detail: Detalles tab + Tareas tab
+├── components/
+│   ├── TaskList.tsx          # Renders VisitTask[] for a visit
+│   ├── TaskRow.tsx           # One task: Checklist/Numeric/Text/Photo inputs + complete button
+│   ├── PhotoCapture.tsx      # Camera + gallery upload; thumbnail grid with delete
+│   ├── AuthedImage.tsx       # expo-image with Authorization header (for /uploads/* JWT guard)
+│   ├── VisitCard.tsx         # Visit row in list
+│   ├── StatusPill.tsx        # Status badge (visit + task statuses)
+│   ├── PrimaryButton.tsx     # Loading/disabled button
+│   └── ConnectivityBanner.tsx # Error banner + retry
+└── lib/
+    ├── api.ts                # axios client + mercaderista API functions + types
+    ├── auth.ts               # SecureStore helpers (token + user)
+    ├── authContext.tsx       # AuthContext: token, user, login, logout
+    ├── queryClient.ts        # QueryClient (retry:1, no windowFocus refetch)
+    └── env.ts                # API_BASE_URL from app.json extra (or 10.0.2.2 default)
+```
+
+**Key conventions:**
+- Auth stored in `expo-secure-store` (key: `fieldex.jwt`, `fieldex.user`)
+- Login rejects non-Promoter roles with explicit error message
+- Today's date always passed explicitly as `?date=YYYY-MM-DD` (avoids server timezone drift)
+- Photo uploads: `FormData` with field name `file`, one photo per request
+- Authenticated images: `expo-image` with `headers: { Authorization }` prop
+- NativeWind v4 (Tailwind v3.4) for styling — use `className` props on all RN elements
+- `NavigationGuard` in `_layout.tsx` watches `token` + `loading` and redirects appropriately
+- Mercaderistas NEVER use the web frontend — mobile is the only client for field flows
 
 ### Frontend — React 19 + TypeScript + Vite
 
@@ -152,7 +205,7 @@ frontend/src/
 
 - **Director:** full access to all operations
 - **Supervisor:** same write access as Director for most entities
-- **Mercaderista:** read-only + checkin/checkout on own visits
+- **Mercaderista:** read-only + checkin/checkout on own visits + complete tasks + upload photos — **uses mobile app only** (never the web frontend)
 
 ## Demo Credentials
 
