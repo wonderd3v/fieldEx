@@ -8,15 +8,13 @@ import { getUser } from '../lib/auth'
 
 export default function TenantsPage() {
   const user = getUser()
-  if (user?.role !== 'Director') return <Navigate to="/dashboard" replace />
-
   const qc = useQueryClient()
   const { data = [], isLoading } = useQuery({
     queryKey: ['tenants-management'],
     queryFn: () => listTenants().then(r => r.data),
   })
 
-  const [selected, setSelected] = useState<TenantManagement | null>(null)
+  const [selectedId, setSelectedId] = useState<number | null>(null)
   const [showForm, setShowForm] = useState(false)
   const [editing, setEditing] = useState<TenantManagement | null>(null)
 
@@ -28,13 +26,17 @@ export default function TenantsPage() {
   const updateMut = useMutation({
     mutationFn: ({ id, data }: { id: number; data: { name: string; slug: string; maxCheckInDistanceMeters: number } }) =>
       updateTenant(id, data),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['tenants-management'] }); setEditing(null); setSelected(null) },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['tenants-management'] }); setEditing(null) },
   })
 
   const deleteMut = useMutation({
     mutationFn: deleteTenant,
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['tenants-management'] }); setSelected(null) },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['tenants-management'] }); setSelectedId(null) },
   })
+
+  if (user?.role !== 'Director') return <Navigate to="/dashboard" replace />
+
+  const selected = data.find(t => t.id === selectedId) ?? null
 
   return (
     <div className="flex h-full">
@@ -88,11 +90,11 @@ export default function TenantsPage() {
           ) : (
             <div className="space-y-2">
               {data.map(tenant => {
-                const isSelected = selected?.id === tenant.id
+                const isSelected = selectedId === tenant.id
                 return (
                   <button
                     key={tenant.id}
-                    onClick={() => setSelected(isSelected ? null : tenant)}
+                    onClick={() => setSelectedId(isSelected ? null : tenant.id)}
                     className={clsx(
                       'w-full text-left p-4 bg-white rounded-xl border transition-all duration-150',
                       isSelected ? 'border-indigo-300 shadow-md shadow-indigo-50' : 'border-gray-100 hover:border-gray-200 hover:shadow-sm'
@@ -167,7 +169,7 @@ export default function TenantsPage() {
               Desactivar tenant
             </button>
           )}
-          <button onClick={() => setSelected(null)} className="mt-2 w-full py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-sm font-medium transition">
+          <button onClick={() => setSelectedId(null)} className="mt-2 w-full py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-sm font-medium transition">
             Cerrar
           </button>
         </div>

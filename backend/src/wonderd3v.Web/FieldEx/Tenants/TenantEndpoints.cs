@@ -1,3 +1,5 @@
+using FastEndpoints;
+using FluentValidation;
 using wonderd3v.Core.FieldExAggregate;
 using wonderd3v.Infrastructure.Data;
 
@@ -10,6 +12,16 @@ public record TenantManagementDto(
 public record CreateTenantRequest(string Name, string Slug);
 
 public record UpdateTenantRequest(string Name, string Slug, int MaxCheckInDistanceMeters);
+
+public class UpdateTenantValidator : Validator<UpdateTenantRequest>
+{
+  public UpdateTenantValidator()
+  {
+    RuleFor(x => x.MaxCheckInDistanceMeters)
+      .InclusiveBetween(50, 5000)
+      .WithMessage("MaxCheckInDistanceMeters must be between 50 and 5000.");
+  }
+}
 
 // GET /api/fieldex/tenants
 public class ListTenantsManagementEndpoint(AppDbContext db) : EndpointWithoutRequest<List<TenantManagementDto>>
