@@ -1,10 +1,15 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { listTenants, createTenant, updateTenant, deleteTenant, type TenantManagement } from '../lib/api'
 import { useState } from 'react'
+import { Navigate } from 'react-router-dom'
 import { Plus, Building2, Pencil, X, CheckCircle, XCircle } from 'lucide-react'
 import { clsx } from 'clsx'
+import { getUser } from '../lib/auth'
 
 export default function TenantsPage() {
+  const user = getUser()
+  if (user?.role !== 'Director') return <Navigate to="/dashboard" replace />
+
   const qc = useQueryClient()
   const { data = [], isLoading } = useQuery({
     queryKey: ['tenants-management'],
