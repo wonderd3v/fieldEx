@@ -36,13 +36,21 @@ export default function TaskList({ visitId, canComplete }: Props) {
     (t) => t.status === 'Completed' || t.status === 'Approved'
   );
 
+  const arrivalPending = tasks.some((t) => t.isSystemTask && t.status === 'Pending');
+
   return (
     <View>
       <Text className="text-gray-500 text-xs mb-3">
         {done.length}/{required.length} tarea{required.length !== 1 ? 's' : ''} requerida{required.length !== 1 ? 's' : ''} completada{done.length !== 1 ? 's' : ''}
       </Text>
       {tasks.map((t) => (
-        <TaskRow key={`${t.id}-${t.status}`} task={t} visitId={visitId} canComplete={canComplete} />
+        <TaskRow
+          key={`${t.id}-${t.status}`}
+          task={t}
+          visitId={visitId}
+          canComplete={canComplete}
+          locked={!t.isSystemTask && arrivalPending}
+        />
       ))}
     </View>
   );

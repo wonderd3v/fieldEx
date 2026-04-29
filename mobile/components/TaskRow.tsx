@@ -9,9 +9,10 @@ interface Props {
   task: VisitTask;
   visitId: number;
   canComplete: boolean;
+  locked?: boolean;
 }
 
-export default function TaskRow({ task, visitId, canComplete }: Props) {
+export default function TaskRow({ task, visitId, canComplete, locked = false }: Props) {
   const qc = useQueryClient();
   const [numVal, setNumVal] = useState(task.completedNumericValue?.toString() ?? '');
   const [textVal, setTextVal] = useState(task.completedTextValue ?? '');
@@ -38,7 +39,8 @@ export default function TaskRow({ task, visitId, canComplete }: Props) {
       : true;
 
   return (
-    <View className="bg-white rounded-2xl p-4 mb-3 border border-gray-100">
+    <View className="relative mb-3">
+    <View className="bg-white rounded-2xl p-4 border border-gray-100">
       {/* Header row */}
       <View className="flex-row items-start justify-between mb-1">
         <View className="flex-1 mr-2">
@@ -155,6 +157,16 @@ export default function TaskRow({ task, visitId, canComplete }: Props) {
           disabled
         />
       )}
+    </View>
+
+    {/* Locked overlay — shown when arrival photo is pending */}
+    {locked && (
+      <View className="absolute inset-0 bg-white/80 rounded-2xl items-center justify-center px-4">
+        <Text className="text-gray-500 text-xs text-center font-medium">
+          Completa la foto de llegada primero
+        </Text>
+      </View>
+    )}
     </View>
   );
 }

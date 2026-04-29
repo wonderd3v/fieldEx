@@ -499,6 +499,12 @@ namespace wonderd3v.Infrastructure.Data.Migrations
                     b.Property<DateTimeOffset?>("CheckInAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<double?>("CheckInDistanceMeters")
+                        .HasColumnType("double precision");
+
+                    b.Property<bool?>("CheckInGeoWarning")
+                        .HasColumnType("boolean");
+
                     b.Property<double?>("CheckInLatitude")
                         .HasColumnType("double precision");
 
@@ -645,6 +651,9 @@ namespace wonderd3v.Infrastructure.Data.Migrations
                         .HasColumnType("character varying(500)");
 
                     b.Property<bool>("IsRequired")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsSystemTask")
                         .HasColumnType("boolean");
 
                     b.Property<int?>("MinPhotos")

@@ -14,6 +14,8 @@ public class Visit : EntityBase, IAggregateRoot
   public DateTimeOffset? CheckInAt { get; set; }
   public double? CheckInLatitude { get; set; }
   public double? CheckInLongitude { get; set; }
+  public bool? CheckInGeoWarning { get; set; }
+  public double? CheckInDistanceMeters { get; set; }
 
   public DateTimeOffset? CheckOutAt { get; set; }
   public double? CheckOutLatitude { get; set; }

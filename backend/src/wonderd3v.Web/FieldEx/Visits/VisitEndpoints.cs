@@ -8,7 +8,7 @@ namespace wonderd3v.Web.FieldEx.Visits;
 
 public record VisitDto(int Id, int UserId, string UserName, int PointOfSaleId, string PdvName, string PdvAddress,
   string PlannedDate, string Status, DateTimeOffset? CheckInAt, DateTimeOffset? CheckOutAt, int? Score, string? Notes,
-  int? ItineraryId);
+  int? ItineraryId, bool? CheckInGeoWarning, double? CheckInDistanceMeters);
 
 public record CreateVisitRequest(int UserId, int PointOfSaleId, int? SurveyId, string PlannedDate);
 public record UpdateVisitRequest(int UserId, int PointOfSaleId, string PlannedDate);
@@ -40,7 +40,7 @@ public class ListVisitsEndpoint(AppDbContext db) : EndpointWithoutRequest<List<V
     var result = visits.Select(v => new VisitDto(
       v.Id, v.UserId, v.User?.Name ?? "", v.PointOfSaleId, v.PointOfSale?.Name ?? "", v.PointOfSale?.Address ?? "",
       v.PlannedDate.ToString("yyyy-MM-dd"), v.Status.ToString(), v.CheckInAt, v.CheckOutAt, v.PerfectStoreScore, v.Notes,
-      v.ItineraryId
+      v.ItineraryId, v.CheckInGeoWarning, v.CheckInDistanceMeters
     )).ToList();
     await SendOkAsync(result, ct);
   }
@@ -66,7 +66,7 @@ public class CreateVisitEndpoint(AppDbContext db) : Endpoint<CreateVisitRequest,
     await db.SaveChangesAsync(ct);
     var pdv = await db.PointsOfSale.FindAsync([req.PointOfSaleId], ct);
     var user = await db.FieldUsers.FindAsync([req.UserId], ct);
-    await SendAsync(new VisitDto(visit.Id, visit.UserId, user?.Name ?? "", visit.PointOfSaleId, pdv?.Name ?? "", pdv?.Address ?? "", req.PlannedDate, "Scheduled", null, null, null, null, null),
+    await SendAsync(new VisitDto(visit.Id, visit.UserId, user?.Name ?? "", visit.PointOfSaleId, pdv?.Name ?? "", pdv?.Address ?? "", req.PlannedDate, "Scheduled", null, null, null, null, null, null, null),
       201, ct);
   }
 }
@@ -118,7 +118,8 @@ public class UpdateVisitEndpoint(AppDbContext db) : Endpoint<UpdateVisitRequest,
     await SendOkAsync(new VisitDto(
       visit.Id, visit.UserId, user.Name, visit.PointOfSaleId, pdv.Name, pdv.Address,
       visit.PlannedDate.ToString("yyyy-MM-dd"), visit.Status.ToString(),
-      visit.CheckInAt, visit.CheckOutAt, visit.PerfectStoreScore, visit.Notes, visit.ItineraryId
+      visit.CheckInAt, visit.CheckOutAt, visit.PerfectStoreScore, visit.Notes, visit.ItineraryId,
+      visit.CheckInGeoWarning, visit.CheckInDistanceMeters
     ), ct);
   }
 }
@@ -212,10 +213,43 @@ public class CheckInEndpoint(AppDbContext db, IHubContext<FieldMonitorHub> hub) 
       await SendErrorsAsync(409, ct); return;
     }
 
+    // Geo-distance validation (only when PDV has coordinates)
+    var pdv = visit.PointOfSale;
+    if (pdv?.Latitude != null && pdv.Longitude != null)
+    {
+      var tenant = await db.Tenants.FindAsync([tenantId], ct);
+      var maxDist = tenant?.Settings.MaxCheckInDistanceMeters ?? 200;
+      var dist = GeoUtils.HaversineMeters(req.Latitude, req.Longitude, pdv.Latitude.Value, pdv.Longitude.Value);
+      visit.CheckInDistanceMeters = dist;
+      if (role == nameof(UserRole.Promoter) && dist > maxDist)
+      {
+        await SendStringAsync($"{{\"message\":\"Estás a {dist:F0}m del PDV. Máximo permitido: {maxDist}m.\"}}", 422, "application/json");
+        return;
+      }
+      if (role != nameof(UserRole.Promoter) && dist > maxDist)
+        visit.CheckInGeoWarning = true;
+    }
+
     visit.Status = VisitStatus.InProgress;
     visit.CheckInAt = DateTimeOffset.UtcNow;
     visit.CheckInLatitude = req.Latitude;
     visit.CheckInLongitude = req.Longitude;
+
+    // Auto-create mandatory arrival photo task
+    var arrivalTask = new VisitTask
+    {
+      VisitId = visit.Id,
+      Type = VisitTaskType.Photo,
+      Title = "Foto de llegada",
+      Description = "Foto obligatoria al llegar al PDV",
+      IsRequired = true,
+      MinPhotos = 1,
+      Order = -1,
+      IsSystemTask = true,
+      Status = VisitTaskStatus.Pending
+    };
+    db.VisitTasks.Add(arrivalTask);
+
     await db.SaveChangesAsync(ct);
 
     await hub.Clients.Group($"tenant-{tenantId}").SendAsync("VisitStatusChanged", new VisitStatusChangedEvent(

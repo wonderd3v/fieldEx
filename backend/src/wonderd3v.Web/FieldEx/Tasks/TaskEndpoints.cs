@@ -16,7 +16,7 @@ public record VisitTaskDto(
   string? Description, bool IsRequired, int? MinPhotos, string? NumericUnit,
   string Status, decimal? CompletedNumericValue, string? CompletedTextValue,
   bool? CompletedBool, string? CompletedAt, int? ReviewedById, string? ReviewedAt,
-  string? ReviewComment, List<TaskPhotoDto> Photos);
+  string? ReviewComment, List<TaskPhotoDto> Photos, bool IsSystemTask);
 
 public record TaskPhotoDto(int Id, int VisitTaskId, string Url, string UploadedAt, int UploadedById);
 
@@ -49,7 +49,8 @@ file static class TaskMapper
         t.ReviewedAt?.ToString("O"), t.ReviewComment,
         t.Photos.Select(p => new TaskPhotoDto(
           p.Id, p.VisitTaskId, $"{baseUrl}/api/fieldex/uploads/{p.FilePath}",
-          p.UploadedAt.ToString("O"), p.UploadedById)).ToList());
+          p.UploadedAt.ToString("O"), p.UploadedById)).ToList(),
+        t.IsSystemTask);
 }
 
 // ── Itinerary template task endpoints ────────────────────────────────────────
@@ -252,6 +253,17 @@ public class CompleteVisitTaskEndpoint(AppDbContext db) : Endpoint<CompleteVisit
     if (task.Status == VisitTaskStatus.Approved)
     { AddError("status", "Task is already approved."); await SendErrorsAsync(409, ct); return; }
 
+    if (!task.IsSystemTask)
+    {
+      var systemTaskPending = await db.VisitTasks
+        .AnyAsync(t => t.VisitId == task.VisitId && t.IsSystemTask && t.Status == VisitTaskStatus.Pending, ct);
+      if (systemTaskPending)
+      {
+        await SendStringAsync("{\"message\":\"Completa la foto de llegada primero.\"}", 422, "application/json");
+        return;
+      }
+    }
+
     task.Status = VisitTaskStatus.Completed;
     task.CompletedNumericValue = req.NumericValue;
     task.CompletedTextValue = req.TextValue;
@@ -293,6 +305,17 @@ public class UploadTaskPhotoEndpoint(AppDbContext db, IPhotoStorage photoStorage
     var isElevatedRole = role == nameof(UserRole.Director) || role == nameof(UserRole.Supervisor);
     if (!isElevatedRole && task.Visit!.UserId != userId)
     { await SendForbiddenAsync(ct); return; }
+
+    if (!task.IsSystemTask)
+    {
+      var systemTaskPending = await db.VisitTasks
+        .AnyAsync(t => t.VisitId == task.VisitId && t.IsSystemTask && t.Status == VisitTaskStatus.Pending, ct);
+      if (systemTaskPending)
+      {
+        await SendStringAsync("{\"message\":\"Completa la foto de llegada primero.\"}", 422, "application/json");
+        return;
+      }
+    }
 
     var file = Files.FirstOrDefault();
     if (file is null) { AddError("file", "No file provided."); await SendErrorsAsync(400, ct); return; }

@@ -123,6 +123,7 @@ export interface Visit {
   id: number; userId: number; userName: string; pointOfSaleId: number; pdvName: string
   pdvAddress: string; plannedDate: string; status: string; checkInAt?: string
   checkOutAt?: string; score?: number; notes?: string; itineraryId?: number
+  checkInGeoWarning?: boolean; checkInDistanceMeters?: number
 }
 export interface PendingReviewVisit {
   id: number; userId: number; userName: string; pointOfSaleId: number; pdvName: string
@@ -199,6 +200,7 @@ export interface TaskPhoto {
 export interface VisitTask extends Omit<ItineraryTask, 'itineraryId'> {
   visitId: number
   sourceTaskId: number | null
+  isSystemTask: boolean
   status: VisitTaskStatus
   completedNumericValue: number | null
   completedTextValue: string | null

@@ -62,8 +62,20 @@ export default function VisitDetailScreen() {
         longitude: loc.coords.longitude,
       });
     },
-    onSuccess: invalidateVisits,
-    onError: (e: Error) => Alert.alert('Error', e.message),
+    onSuccess: () => {
+      invalidateVisits();
+      setActiveTab('tareas');
+    },
+    onError: (e: unknown) => {
+      const axiosErr = e as { response?: { status?: number; data?: { message?: string } } };
+      if (axiosErr?.response?.status === 422) {
+        const msg = axiosErr.response.data?.message ?? 'No puedes hacer check-in desde esta ubicación.';
+        Alert.alert('Error de check-in', msg);
+      } else {
+        const err = e as Error;
+        Alert.alert('Error', err.message ?? 'Error desconocido');
+      }
+    },
   });
 
   const checkOutMut = useMutation({

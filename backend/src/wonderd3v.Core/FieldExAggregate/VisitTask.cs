@@ -7,6 +7,8 @@ public class VisitTask : EntityBase
   public int? SourceTaskId { get; set; }
   public ItineraryTask? SourceTask { get; set; }
 
+  public bool IsSystemTask { get; set; } = false;
+
   // Frozen snapshot of template fields at materialization time
   public int Order { get; set; }
   public VisitTaskType Type { get; set; }

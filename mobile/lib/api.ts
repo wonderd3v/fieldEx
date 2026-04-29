@@ -60,6 +60,8 @@ export interface Visit {
   score?: number;
   notes?: string;
   itineraryId?: number;
+  checkInGeoWarning?: boolean;
+  checkInDistanceMeters?: number;
 }
 
 export type VisitTaskType = 'Photo' | 'Checklist' | 'Numeric' | 'Text';
@@ -77,6 +79,7 @@ export interface VisitTask {
   id: number;
   visitId: number;
   sourceTaskId: number | null;
+  isSystemTask: boolean;
   order: number;
   type: VisitTaskType;
   title: string;
