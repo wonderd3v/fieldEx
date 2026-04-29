@@ -173,7 +173,7 @@ export default function VisitDetailScreen() {
                   activeTab === tab ? 'text-indigo-600' : 'text-gray-500'
                 }`}
               >
-                {tab === 'detalles' ? 'Detalles' : `Tareas${tasks.length ? ` (${tasks.length})` : ''}`}
+                {tab === 'detalles' ? 'Detalles' : `Tareas${tasks.filter((t) => !t.isSystemTask).length ? ` (${tasks.filter((t) => !t.isSystemTask).length})` : ''}`}
               </Text>
             </TouchableOpacity>
           ))}

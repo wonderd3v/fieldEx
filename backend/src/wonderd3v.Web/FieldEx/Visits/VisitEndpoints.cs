@@ -33,7 +33,7 @@ public class ListVisitsEndpoint(AppDbContext db) : EndpointWithoutRequest<List<V
       .Include(v => v.PointOfSale)
       .Where(v => v.TenantId == tenantId && v.PlannedDate == targetDate);
 
-    if (role == "Promoter") query = query.Where(v => v.UserId == userId);
+    if (role == nameof(UserRole.Promoter)) query = query.Where(v => v.UserId == userId);
 
     var visits = await query.OrderBy(v => v.Status).ThenBy(v => v.PointOfSale!.Name).ToListAsync(ct);
 
@@ -235,20 +235,24 @@ public class CheckInEndpoint(AppDbContext db, IHubContext<FieldMonitorHub> hub) 
     visit.CheckInLatitude = req.Latitude;
     visit.CheckInLongitude = req.Longitude;
 
-    // Auto-create mandatory arrival photo task
-    var arrivalTask = new VisitTask
+    // Auto-create mandatory arrival photo task (idempotent — skip if already created by a concurrent request)
+    var hasSystemTask = await db.VisitTasks
+      .AnyAsync(t => t.VisitId == visit.Id && t.IsSystemTask, ct);
+    if (!hasSystemTask)
     {
-      VisitId = visit.Id,
-      Type = VisitTaskType.Photo,
-      Title = "Foto de llegada",
-      Description = "Foto obligatoria al llegar al PDV",
-      IsRequired = true,
-      MinPhotos = 1,
-      Order = -1,
-      IsSystemTask = true,
-      Status = VisitTaskStatus.Pending
-    };
-    db.VisitTasks.Add(arrivalTask);
+      db.VisitTasks.Add(new VisitTask
+      {
+        VisitId = visit.Id,
+        Type = VisitTaskType.Photo,
+        Title = "Foto de llegada",
+        Description = "Foto obligatoria al llegar al PDV",
+        IsRequired = true,
+        MinPhotos = 1,
+        Order = -1,
+        IsSystemTask = true,
+        Status = VisitTaskStatus.Pending
+      });
+    }
 
     await db.SaveChangesAsync(ct);
 
