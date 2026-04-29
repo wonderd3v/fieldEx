@@ -1,7 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { getPdvs, getUsers, createPdv, updatePdv, deletePdv, type Pdv, type FieldUser } from '../lib/api'
+import { getPdvs, createPdv, updatePdv, deletePdv, type Pdv } from '../lib/api'
 import { useState } from 'react'
-import { Search, Plus, MapPin, Star, User, CheckCircle, XCircle, Clock, List, Map, Pencil, Trash2, X, ChevronDown } from 'lucide-react'
+import { Search, Plus, MapPin, Star, CheckCircle, XCircle, Clock, List, Map, Pencil, Trash2, X, ChevronDown } from 'lucide-react'
 import { clsx } from 'clsx'
 import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet'
 import L from 'leaflet'
@@ -59,7 +59,6 @@ function FlyTo({ pdv }: { pdv: Pdv | null }) {
 export default function PdvsPage() {
   const qc = useQueryClient()
   const { data = [], isLoading } = useQuery({ queryKey: ['pdvs'], queryFn: () => getPdvs().then(r => r.data) })
-  const { data: users = [] } = useQuery({ queryKey: ['users'], queryFn: () => getUsers().then(r => r.data) })
   const [search, setSearch] = useState('')
   const [channelFilter, setChannelFilter] = useState('')
   const [selected, setSelected] = useState<Pdv | null>(null)
@@ -72,7 +71,7 @@ export default function PdvsPage() {
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['pdvs'] }); setShowForm(false) },
   })
   const updateMut = useMutation({
-    mutationFn: ({ id, data }: { id: number; data: Partial<Pdv> }) => updatePdv(id, data),
+    mutationFn: ({ id, data }: { id: number; data: Partial<Pdv> }) => updatePdv(id, data as Partial<Pdv>),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['pdvs'] }); setEditing(null); setSelected(null) },
   })
   const deleteMut = useMutation({
@@ -155,7 +154,6 @@ export default function PdvsPage() {
             <PdvForm
               key={editing ? `edit-${editing.id}` : 'create'}
               pdv={editing}
-              users={users}
               onSubmit={(data) => {
                 if (editing) updateMut.mutate({ id: editing.id, data })
                 else createMut.mutate(data)
@@ -204,12 +202,6 @@ export default function PdvsPage() {
                             <MapPin size={12} className="text-gray-400" />
                             <span className="text-sm text-gray-500 truncate">{pdv.address}{pdv.city ? `, ${pdv.city}` : ''}</span>
                           </div>
-                          {pdv.assignedUserName && (
-                            <div className="flex items-center gap-1 mt-1">
-                              <User size={12} className="text-gray-400" />
-                              <span className="text-xs text-gray-400">{pdv.assignedUserName}</span>
-                            </div>
-                          )}
                         </div>
                         <div className="flex flex-col items-end gap-2 flex-shrink-0">
                           <span className={clsx('text-xs px-2 py-1 rounded-full font-medium', `bg-${sc.color}-100 text-${sc.color}-700`)}>
@@ -267,8 +259,7 @@ export default function PdvsPage() {
                         <div className="text-sm">
                           <p className="font-semibold">{pdv.name}</p>
                           <p className="text-gray-500 text-xs">{pdv.address}</p>
-                          {pdv.assignedUserName && <p className="text-xs text-indigo-600 mt-1">{pdv.assignedUserName}</p>}
-                          {pdv.lastScore != null && <p className="text-xs font-semibold mt-1">Score: {pdv.lastScore}%</p>}
+                              {pdv.lastScore != null && <p className="text-xs font-semibold mt-1">Score: {pdv.lastScore}%</p>}
                         </div>
                       </Popup>
                     </Marker>
@@ -295,7 +286,6 @@ export default function PdvsPage() {
             <InfoRow label="Perfil" value={selected.profile ?? '—'} />
             <InfoRow label="Ciudad" value={selected.city ?? '—'} />
             <InfoRow label="Dirección" value={selected.address} />
-            <InfoRow label="Promotor" value={selected.assignedUserName ?? 'Sin asignar'} />
             <InfoRow label="Última visita" value={selected.lastVisitAt ? new Date(selected.lastVisitAt).toLocaleDateString('es-DO', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'Nunca'} />
             {selected.lastScore != null && <InfoRow label="Score Tienda Perfecta" value={`${selected.lastScore}%`} />}
             {selected.latitude && selected.longitude && (
@@ -350,9 +340,8 @@ function StoreIcon({ size, className }: { size: number; className?: string }) {
 }
 
 // ─── PDV Form ────────────────────────────────────────────────────────────────
-function PdvForm({ pdv, users, onSubmit, onCancel, loading }: {
+function PdvForm({ pdv, onSubmit, onCancel, loading }: {
   pdv: Pdv | null
-  users: FieldUser[]
   onSubmit: (data: Partial<Pdv>) => void
   onCancel: () => void
   loading: boolean
@@ -364,7 +353,6 @@ function PdvForm({ pdv, users, onSubmit, onCancel, loading }: {
     city: pdv?.city ?? '',
     channel: pdv?.channel ?? '',
     profile: pdv?.profile ?? '',
-    assignedUserId: pdv?.assignedUserId?.toString() ?? '',
     latitude: pdv?.latitude?.toString() ?? '',
     longitude: pdv?.longitude?.toString() ?? '',
     status: pdv?.status ?? 'Active',
@@ -381,14 +369,11 @@ function PdvForm({ pdv, users, onSubmit, onCancel, loading }: {
       city: form.city || undefined,
       channel: form.channel || undefined,
       profile: form.profile || undefined,
-      assignedUserId: form.assignedUserId ? Number(form.assignedUserId) : undefined,
       latitude: form.latitude ? Number(form.latitude) : undefined,
       longitude: form.longitude ? Number(form.longitude) : undefined,
       ...(pdv ? { status: form.status } : {}),
     })
   }
-
-  const promoters = users.filter(u => u.role === 'Promoter')
 
   return (
     <form onSubmit={handleSubmit} className="bg-white rounded-xl border border-indigo-200 shadow-sm p-5">
@@ -445,17 +430,6 @@ function PdvForm({ pdv, users, onSubmit, onCancel, loading }: {
               className="w-full px-3 py-2 pr-8 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 appearance-none bg-white">
               <option value="">Sin perfil</option>
               {['A', 'B', 'C'].map(p => <option key={p} value={p}>Perfil {p}</option>)}
-            </select>
-            <ChevronDown size={14} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
-          </div>
-        </div>
-        <div>
-          <label className="block text-xs font-medium text-gray-500 mb-1">Promotor asignado</label>
-          <div className="relative">
-            <select value={form.assignedUserId} onChange={e => set('assignedUserId', e.target.value)}
-              className="w-full px-3 py-2 pr-8 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 appearance-none bg-white">
-              <option value="">Sin asignar</option>
-              {promoters.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}
             </select>
             <ChevronDown size={14} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
           </div>

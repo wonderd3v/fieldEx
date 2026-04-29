@@ -33,6 +33,13 @@ export const login = (username: string, password: string) =>
 export const getTenants = () =>
   api.get<Tenant[]>('/auth/tenants')
 
+// Tenant management (Director only)
+export const listTenants = () => api.get<TenantManagement[]>('/tenants')
+export const createTenant = (data: { name: string; slug: string }) => api.post<TenantManagement>('/tenants', data)
+export const updateTenant = (id: number, data: { name: string; slug: string; maxCheckInDistanceMeters: number }) =>
+  api.put(`/tenants/${id}`, data)
+export const deleteTenant = (id: number) => api.delete(`/tenants/${id}`)
+
 // Dashboard
 export const getDashboard = () =>
   api.get<DashboardStats>('/dashboard')
@@ -87,6 +94,10 @@ export const deleteGoal = (id: number) => api.delete(`/goals/${id}`)
 
 // Types
 export interface Tenant { id: number; name: string; slug: string; logoUrl?: string }
+export interface TenantManagement {
+  id: number; name: string; slug: string; logoUrl?: string
+  isActive: boolean; createdAt: string; maxCheckInDistanceMeters: number
+}
 export interface DashboardStats {
   totalPdvs: number; visitsToday: number; visitsCompleted: number; visitsPending: number
   visitsInProgress: number; visitsMissed: number; fieldTeamTotal: number; fieldTeamOnline: number
@@ -97,7 +108,7 @@ export interface DashboardStats {
 export interface Pdv {
   id: number; name: string; code: string; address: string; city?: string; channel?: string
   profile?: string; latitude?: number; longitude?: number; status: string
-  assignedUserId?: number; assignedUserName?: string; lastVisitAt?: string; lastScore?: number
+  lastVisitAt?: string; lastScore?: number
 }
 export interface FieldUser {
   id: number; name: string; email: string; username: string; role: string; status: string
@@ -264,7 +275,7 @@ export interface CoverageRecord {
   pdvCode: string
   channel: string
   city: string
-  assignedUserName: string | null
+  lastPromoterName: string | null
   lastVisitDate: string | null
   daysSinceVisit: number | null
   lastScore: number | null

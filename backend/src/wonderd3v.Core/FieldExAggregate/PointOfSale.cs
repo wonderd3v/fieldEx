@@ -17,7 +17,6 @@ public class PointOfSale : EntityBase, IAggregateRoot
   public string? ContactName { get; set; }
   public string? ContactPhone { get; set; }
   public PdvStatus Status { get; set; } = PdvStatus.Active;
-  public int? AssignedUserId { get; set; }
   public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
   public DateTimeOffset? LastVisitAt { get; set; }
 

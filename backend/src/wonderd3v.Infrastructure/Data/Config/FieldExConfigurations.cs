@@ -9,6 +9,7 @@ public class TenantConfiguration : IEntityTypeConfiguration<Tenant>
     builder.Property(t => t.Name).HasMaxLength(200).IsRequired();
     builder.Property(t => t.Slug).HasMaxLength(100).IsRequired();
     builder.HasIndex(t => t.Slug).IsUnique();
+    builder.OwnsOne(t => t.Settings, s => s.ToJson());
   }
 }
 

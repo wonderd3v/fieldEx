@@ -49,7 +49,7 @@ export default function CoveragePage() {
         if (r.daysSinceVisit > threshold) return false
       }
       if (city && r.city !== city) return false
-      if (userId && nameToFilter && r.assignedUserName !== nameToFilter) return false
+      if (userId && nameToFilter && r.lastPromoterName !== nameToFilter) return false
       return true
     })
   }, [records, threshold, city, userId, users])
@@ -122,7 +122,7 @@ export default function CoveragePage() {
                   </td>
                   <td className="px-4 py-3 text-gray-600">{r.channel || '—'}</td>
                   <td className="px-4 py-3 text-gray-600">{r.city || '—'}</td>
-                  <td className="px-4 py-3 text-gray-600">{r.assignedUserName || '—'}</td>
+                  <td className="px-4 py-3 text-gray-600">{r.lastPromoterName || '—'}</td>
                   <td className="px-4 py-3 text-gray-600">{r.lastVisitDate ?? '—'}</td>
                   <td className="px-4 py-3">
                     <span className={clsx('inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium', badge.cls)}>

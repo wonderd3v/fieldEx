@@ -146,9 +146,6 @@ namespace wonderd3v.Infrastructure.Data.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
-                    b.Property<int?>("AssignedUserId")
-                        .HasColumnType("integer");
-
                     b.Property<string>("Channel")
                         .HasColumnType("text");
 
@@ -799,6 +796,30 @@ namespace wonderd3v.Infrastructure.Data.Migrations
                     b.Navigation("UploadedBy");
 
                     b.Navigation("VisitTask");
+                });
+
+            modelBuilder.Entity("wonderd3v.Core.FieldExAggregate.Tenant", b =>
+                {
+                    b.OwnsOne("wonderd3v.Core.FieldExAggregate.TenantSettings", "Settings", b1 =>
+                        {
+                            b1.Property<int>("TenantId")
+                                .HasColumnType("integer");
+
+                            b1.Property<int>("MaxCheckInDistanceMeters")
+                                .HasColumnType("integer");
+
+                            b1.HasKey("TenantId");
+
+                            b1.ToTable("Tenants");
+
+                            b1.ToJson("Settings");
+
+                            b1.WithOwner()
+                                .HasForeignKey("TenantId");
+                        });
+
+                    b.Navigation("Settings")
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("wonderd3v.Core.FieldExAggregate.User", b =>

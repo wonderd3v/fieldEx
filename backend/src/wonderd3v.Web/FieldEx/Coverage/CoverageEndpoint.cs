@@ -9,7 +9,7 @@ public record CoverageRecord(
   string PdvCode,
   string Channel,
   string City,
-  string? AssignedUserName,
+  string? LastPromoterName,
   string? LastVisitDate,
   int? DaysSinceVisit,
   int? LastScore
@@ -29,30 +29,26 @@ public class CoverageEndpoint(AppDbContext db) : EndpointWithoutRequest<List<Cov
 
     var pdvIds = pdvs.Select(p => p.Id).ToList();
 
-    // Get last score per PDV from completed visits (two-step: fetch then group in memory
-    // because EF Core cannot translate OrderByDescending.First() inside GroupBy — fetch then group in memory)
-    var completedVisitsWithScore = await db.Visits
+    // Get last completed visit per PDV (two-step: fetch then group in memory
+    // because EF Core cannot translate OrderByDescending.First() inside GroupBy)
+    var completedVisits = await db.Visits
       .Where(v => v.TenantId == tenantId
                && pdvIds.Contains(v.PointOfSaleId)
                && v.Status == VisitStatus.Completed
-               && v.PerfectStoreScore != null)
-      .Select(v => new { v.PointOfSaleId, v.PerfectStoreScore, v.CheckOutAt })
+               && v.CheckInAt != null)
+      .Select(v => new { v.PointOfSaleId, v.UserId, v.PerfectStoreScore, v.CheckInAt, v.CheckOutAt })
       .ToListAsync(ct);
 
-    var lastScores = completedVisitsWithScore
+    // Group: last visit per PDV for score + promoter derivation
+    var lastVisitPerPdv = completedVisits
       .GroupBy(v => v.PointOfSaleId)
       .ToDictionary(
         g => g.Key,
-        g => g.OrderByDescending(v => v.CheckOutAt ?? DateTimeOffset.MinValue).First().PerfectStoreScore
+        g => g.OrderByDescending(v => v.CheckInAt ?? DateTimeOffset.MinValue).First()
       );
 
-    // Get assigned user names
-    var userIds = pdvs
-      .Where(p => p.AssignedUserId.HasValue)
-      .Select(p => p.AssignedUserId!.Value)
-      .Distinct()
-      .ToList();
-
+    // Collect user IDs from last visits
+    var userIds = lastVisitPerPdv.Values.Select(v => v.UserId).Distinct().ToList();
     var userNames = await db.FieldUsers
       .Where(u => userIds.Contains(u.Id))
       .ToDictionaryAsync(u => u.Id, u => u.Name, ct);
@@ -60,17 +56,23 @@ public class CoverageEndpoint(AppDbContext db) : EndpointWithoutRequest<List<Cov
     var now = DateTimeOffset.UtcNow;
 
     var records = pdvs
-      .Select(p => new CoverageRecord(
-        p.Id,
-        p.Name,
-        p.Code ?? "",
-        p.Channel ?? "",
-        p.City ?? "",
-        p.AssignedUserId.HasValue ? userNames.GetValueOrDefault(p.AssignedUserId.Value) : null,
-        p.LastVisitAt.HasValue ? p.LastVisitAt.Value.ToString("yyyy-MM-dd") : null,
-        p.LastVisitAt.HasValue ? (int)(now - p.LastVisitAt.Value).TotalDays : null,
-        lastScores.GetValueOrDefault(p.Id)
-      ))
+      .Select(p =>
+      {
+        lastVisitPerPdv.TryGetValue(p.Id, out var lastVisit);
+        var lastPromoterName = lastVisit != null ? userNames.GetValueOrDefault(lastVisit.UserId) : null;
+        var lastCheckIn = lastVisit?.CheckInAt;
+        return new CoverageRecord(
+          p.Id,
+          p.Name,
+          p.Code ?? "",
+          p.Channel ?? "",
+          p.City ?? "",
+          lastPromoterName,
+          p.LastVisitAt.HasValue ? p.LastVisitAt.Value.ToString("yyyy-MM-dd") : null,
+          p.LastVisitAt.HasValue ? (int)(now - p.LastVisitAt.Value).TotalDays : null,
+          lastVisit?.PerfectStoreScore
+        );
+      })
       .OrderByDescending(r => r.DaysSinceVisit ?? int.MaxValue)
       .ToList();
 
