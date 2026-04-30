@@ -114,7 +114,7 @@ export default function TaskCatalogPage() {
                       {tmpl.isRequired ? 'Sí' : 'No'}
                     </span>
                   </td>
-                  <td className="px-4 py-3 text-center text-gray-700">{tmpl.minPhotos}</td>
+                  <td className="px-4 py-3 text-center text-gray-700">{tmpl.minPhotos ?? '—'}</td>
                   <td className="px-4 py-3">
                     <div className="flex items-center justify-end gap-1">
                       <button
@@ -174,7 +174,7 @@ function TaskTemplateForm({ template, onSubmit, onCancel, loading }: {
       title: form.title,
       description: form.description || null,
       isRequired: form.isRequired,
-      minPhotos: Number(form.minPhotos),
+      minPhotos: form.minPhotos === '' ? null : Number(form.minPhotos),
       numericUnit: form.numericUnit || null,
     })
   }

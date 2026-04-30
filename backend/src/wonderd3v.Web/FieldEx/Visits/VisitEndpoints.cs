@@ -68,7 +68,7 @@ public class CreateVisitEndpoint(AppDbContext db) : Endpoint<CreateVisitRequest,
     if (req.TaskTemplateIds != null && req.TaskTemplateIds.Length > 0)
     {
       var templates = await db.TaskTemplates
-        .Where(t => req.TaskTemplateIds.Contains(t.Id) && t.IsActive)
+        .Where(t => req.TaskTemplateIds.Contains(t.Id) && t.IsActive && t.TenantId == tenantId)
         .ToListAsync(ct);
       foreach (var tmpl in templates.OrderBy(t => t.Order))
       {

@@ -8,7 +8,7 @@ public class TaskTemplate : EntityBase
   public string Title { get; set; } = string.Empty;
   public string? Description { get; set; }
   public bool IsRequired { get; set; }
-  public int MinPhotos { get; set; }
+  public int? MinPhotos { get; set; }
   public string? NumericUnit { get; set; }
   public bool IsActive { get; set; } = true;
 }

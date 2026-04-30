@@ -277,7 +277,7 @@ export interface TaskTemplate {
   title: string
   description: string | null
   isRequired: boolean
-  minPhotos: number
+  minPhotos: number | null
   numericUnit: string | null
   isActive: boolean
 }
@@ -288,7 +288,7 @@ export interface CreateTaskTemplatePayload {
   title: string
   description?: string | null
   isRequired: boolean
-  minPhotos: number
+  minPhotos?: number | null
   numericUnit?: string | null
 }
 

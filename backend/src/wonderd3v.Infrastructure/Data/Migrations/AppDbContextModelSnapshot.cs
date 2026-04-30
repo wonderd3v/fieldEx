@@ -405,7 +405,7 @@ namespace wonderd3v.Infrastructure.Data.Migrations
                     b.Property<bool>("IsRequired")
                         .HasColumnType("boolean");
 
-                    b.Property<int>("MinPhotos")
+                    b.Property<int?>("MinPhotos")
                         .HasColumnType("integer");
 
                     b.Property<string>("NumericUnit")

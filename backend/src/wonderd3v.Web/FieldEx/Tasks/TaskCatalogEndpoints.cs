@@ -9,15 +9,15 @@ namespace wonderd3v.Web.FieldEx.Tasks;
 
 public record TaskTemplateDto(
   int Id, int TenantId, int Order, string Type, string Title,
-  string? Description, bool IsRequired, int MinPhotos, string? NumericUnit, bool IsActive);
+  string? Description, bool IsRequired, int? MinPhotos, string? NumericUnit, bool IsActive);
 
 public record CreateTaskTemplateRequest(
   int Order, string Type, string Title, string? Description,
-  bool IsRequired, int MinPhotos, string? NumericUnit);
+  bool IsRequired, int? MinPhotos, string? NumericUnit);
 
 public record UpdateTaskTemplateRequest(
   int Order, string Type, string Title, string? Description,
-  bool IsRequired, int MinPhotos, string? NumericUnit);
+  bool IsRequired, int? MinPhotos, string? NumericUnit);
 
 // ── Validators ───────────────────────────────────────────────────────────────
 
@@ -33,7 +33,8 @@ public class CreateTaskTemplateValidator : Validator<CreateTaskTemplateRequest>
       .GreaterThanOrEqualTo(0).WithMessage("Order must be >= 0.");
 
     RuleFor(x => x.MinPhotos)
-      .GreaterThanOrEqualTo(0).WithMessage("MinPhotos must be >= 0.");
+      .GreaterThanOrEqualTo(0).WithMessage("MinPhotos must be >= 0.")
+      .When(x => x.MinPhotos.HasValue);
   }
 }
 
@@ -49,7 +50,8 @@ public class UpdateTaskTemplateValidator : Validator<UpdateTaskTemplateRequest>
       .GreaterThanOrEqualTo(0).WithMessage("Order must be >= 0.");
 
     RuleFor(x => x.MinPhotos)
-      .GreaterThanOrEqualTo(0).WithMessage("MinPhotos must be >= 0.");
+      .GreaterThanOrEqualTo(0).WithMessage("MinPhotos must be >= 0.")
+      .When(x => x.MinPhotos.HasValue);
   }
 }
 
