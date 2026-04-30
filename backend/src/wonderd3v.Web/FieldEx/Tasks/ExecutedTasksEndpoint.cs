@@ -77,8 +77,8 @@ public class ExecutedTasksEndpoint(AppDbContext db) : Endpoint<ExecutedTasksRequ
         if (statusFilter.HasValue)
             query = query.Where(t => t.Status == statusFilter.Value);
 
-        if (req.DateFrom.HasValue)
-            query = query.Where(t => t.Visit!.PlannedDate >= req.DateFrom.Value);
+        var effectiveDateFrom = req.DateFrom ?? DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-30));
+        query = query.Where(t => t.Visit!.PlannedDate >= effectiveDateFrom);
 
         if (req.DateTo.HasValue)
             query = query.Where(t => t.Visit!.PlannedDate <= req.DateTo.Value);
@@ -92,6 +92,7 @@ public class ExecutedTasksEndpoint(AppDbContext db) : Endpoint<ExecutedTasksRequ
         var tasks = await query
             .OrderByDescending(t => t.Visit!.PlannedDate)
             .ThenBy(t => t.Id)
+            .Take(500)
             .ToListAsync(ct);
 
         var baseUrl = $"{HttpContext.Request.Scheme}://{HttpContext.Request.Host}";

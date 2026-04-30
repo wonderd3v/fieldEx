@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import {
   getExecutedTasks,
@@ -30,18 +30,28 @@ const TYPE_LABELS: Record<string, string> = {
 }
 
 function AuthedImg({ src, alt }: { src: string; alt: string }) {
-  const token = localStorage.getItem('token')
   const [blobUrl, setBlobUrl] = useState<string | null>(null)
+  const blobUrlRef = useRef<string | null>(null)
 
   useEffect(() => {
+    const token = localStorage.getItem('token')
     let active = true
     fetch(src, { headers: { Authorization: `Bearer ${token}` } })
       .then(r => r.blob())
-      .then(b => { if (active) setBlobUrl(URL.createObjectURL(b)) })
+      .then(b => {
+        if (active) {
+          const url = URL.createObjectURL(b)
+          blobUrlRef.current = url
+          setBlobUrl(url)
+        }
+      })
       .catch(() => {})
     return () => {
       active = false
-      if (blobUrl) URL.revokeObjectURL(blobUrl)
+      if (blobUrlRef.current) {
+        URL.revokeObjectURL(blobUrlRef.current)
+        blobUrlRef.current = null
+      }
     }
   }, [src])
 
