@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import {
   getExecutedTasks,
@@ -33,12 +33,17 @@ function AuthedImg({ src, alt }: { src: string; alt: string }) {
   const token = localStorage.getItem('token')
   const [blobUrl, setBlobUrl] = useState<string | null>(null)
 
-  if (!blobUrl) {
+  useEffect(() => {
+    let active = true
     fetch(src, { headers: { Authorization: `Bearer ${token}` } })
       .then(r => r.blob())
-      .then(b => setBlobUrl(URL.createObjectURL(b)))
+      .then(b => { if (active) setBlobUrl(URL.createObjectURL(b)) })
       .catch(() => {})
-  }
+    return () => {
+      active = false
+      if (blobUrl) URL.revokeObjectURL(blobUrl)
+    }
+  }, [src])
 
   if (!blobUrl) {
     return <div className="w-24 h-24 bg-gray-100 rounded-lg animate-pulse" />
