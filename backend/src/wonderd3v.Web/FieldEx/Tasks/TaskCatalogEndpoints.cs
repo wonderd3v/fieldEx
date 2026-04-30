@@ -1,3 +1,5 @@
+using FastEndpoints;
+using FluentValidation;
 using wonderd3v.Core.FieldExAggregate;
 using wonderd3v.Infrastructure.Data;
 
@@ -16,6 +18,40 @@ public record CreateTaskTemplateRequest(
 public record UpdateTaskTemplateRequest(
   int Order, string Type, string Title, string? Description,
   bool IsRequired, int MinPhotos, string? NumericUnit);
+
+// ── Validators ───────────────────────────────────────────────────────────────
+
+public class CreateTaskTemplateValidator : Validator<CreateTaskTemplateRequest>
+{
+  public CreateTaskTemplateValidator()
+  {
+    RuleFor(x => x.Title)
+      .NotNull().WithMessage("Title is required.")
+      .NotEmpty().WithMessage("Title must not be empty.");
+
+    RuleFor(x => x.Order)
+      .GreaterThanOrEqualTo(0).WithMessage("Order must be >= 0.");
+
+    RuleFor(x => x.MinPhotos)
+      .GreaterThanOrEqualTo(0).WithMessage("MinPhotos must be >= 0.");
+  }
+}
+
+public class UpdateTaskTemplateValidator : Validator<UpdateTaskTemplateRequest>
+{
+  public UpdateTaskTemplateValidator()
+  {
+    RuleFor(x => x.Title)
+      .NotNull().WithMessage("Title is required.")
+      .NotEmpty().WithMessage("Title must not be empty.");
+
+    RuleFor(x => x.Order)
+      .GreaterThanOrEqualTo(0).WithMessage("Order must be >= 0.");
+
+    RuleFor(x => x.MinPhotos)
+      .GreaterThanOrEqualTo(0).WithMessage("MinPhotos must be >= 0.");
+  }
+}
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -64,12 +100,6 @@ public class CreateTaskTemplateEndpoint(AppDbContext db) : Endpoint<CreateTaskTe
     if (!Enum.TryParse<VisitTaskType>(req.Type, out var taskType))
     { AddError("type", "Invalid task type."); await SendErrorsAsync(400, ct); return; }
 
-    if (req.Order < 0)
-    { AddError("order", "Order must be >= 0."); await SendErrorsAsync(400, ct); return; }
-
-    if (req.MinPhotos < 0)
-    { AddError("minPhotos", "MinPhotos must be >= 0."); await SendErrorsAsync(400, ct); return; }
-
     var template = new TaskTemplate
     {
       TenantId = tenantId,
@@ -107,12 +137,6 @@ public class UpdateTaskTemplateEndpoint(AppDbContext db) : Endpoint<UpdateTaskTe
 
     if (!Enum.TryParse<VisitTaskType>(req.Type, out var taskType))
     { AddError("type", "Invalid task type."); await SendErrorsAsync(400, ct); return; }
-
-    if (req.Order < 0)
-    { AddError("order", "Order must be >= 0."); await SendErrorsAsync(400, ct); return; }
-
-    if (req.MinPhotos < 0)
-    { AddError("minPhotos", "MinPhotos must be >= 0."); await SendErrorsAsync(400, ct); return; }
 
     template.Order = req.Order;
     template.Type = taskType;
