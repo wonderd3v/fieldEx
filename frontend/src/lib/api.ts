@@ -313,3 +313,32 @@ export interface CoverageRecord {
   daysSinceVisit: number | null
   lastScore: number | null
 }
+
+// Executed Tasks
+export interface ExecutedTaskFilters {
+  dateFrom?: string
+  dateTo?: string
+  userId?: number
+  pointOfSaleId?: number
+  status?: string
+}
+
+export interface ExecutedTask {
+  taskId: number
+  taskTitle: string
+  taskType: string
+  taskStatus: string
+  reviewComment: string | null
+  visitDate: string
+  visitStatus: string
+  promoterName: string
+  pdvName: string
+  pdvCode: string | null
+  numericValue: string | null
+  textValue: string | null
+  checklistValue: string | null
+  photoPaths: string[]
+}
+
+export const getExecutedTasks = (filters: ExecutedTaskFilters = {}) =>
+  api.get<ExecutedTask[]>('/tasks/executed', { params: filters })

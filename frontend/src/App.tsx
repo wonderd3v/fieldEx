@@ -15,6 +15,7 @@ import ItinerariesPage from './pages/ItinerariesPage'
 import ReviewQueuePage from './pages/ReviewQueuePage'
 import TenantsPage from './pages/TenantsPage'
 import TaskCatalogPage from './pages/TaskCatalogPage'
+import ExecutedTasksPage from './pages/ExecutedTasksPage'
 
 const qc = new QueryClient({ defaultOptions: { queries: { staleTime: 30000, retry: 1 } } })
 
@@ -54,6 +55,7 @@ function AppRoutes() {
       <Route path="/review-queue" element={<RequireTenant><Layout><ReviewQueuePage /></Layout></RequireTenant>} />
       <Route path="/tenants" element={<RequireTenant><Layout><TenantsPage /></Layout></RequireTenant>} />
       <Route path="/task-catalog" element={<RequireTenant><Layout><TaskCatalogPage /></Layout></RequireTenant>} />
+      <Route path="/executed-tasks" element={<RequireTenant><Layout><ExecutedTasksPage /></Layout></RequireTenant>} />
       <Route path="/surveys" element={<RequireTenant><Layout><Placeholder title="Encuestas" /></Layout></RequireTenant>} />
       <Route path="/goals" element={<RequireTenant><Layout><Placeholder title="Metas" /></Layout></RequireTenant>} />
       <Route path="/alerts" element={<RequireTenant><Layout><Placeholder title="Alertas" /></Layout></RequireTenant>} />
