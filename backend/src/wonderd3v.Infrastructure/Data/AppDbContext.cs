@@ -28,6 +28,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options,
   public DbSet<ItineraryTask> ItineraryTasks => Set<ItineraryTask>();
   public DbSet<VisitTask> VisitTasks => Set<VisitTask>();
   public DbSet<TaskPhoto> TaskPhotos => Set<TaskPhoto>();
+  public DbSet<TaskTemplate> TaskTemplates => Set<TaskTemplate>();
 
   protected override void OnModelCreating(ModelBuilder modelBuilder)
   {
@@ -47,6 +48,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options,
     modelBuilder.Entity<TaskPhoto>().HasQueryFilter(e => _tenantId == null || e.VisitTask!.Visit!.TenantId == _tenantId);
     // ItineraryTask filters through VisitItinerary
     modelBuilder.Entity<ItineraryTask>().HasQueryFilter(e => _tenantId == null || e.Itinerary!.TenantId == _tenantId);
+    // TaskTemplate has own TenantId column
+    modelBuilder.Entity<TaskTemplate>().HasQueryFilter(e => _tenantId == null || e.TenantId == _tenantId);
   }
 
   public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = new CancellationToken())

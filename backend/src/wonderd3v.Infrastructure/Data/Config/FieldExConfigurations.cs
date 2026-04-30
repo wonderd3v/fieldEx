@@ -139,6 +139,18 @@ public class VisitTaskConfiguration : IEntityTypeConfiguration<VisitTask>
   }
 }
 
+public class TaskTemplateConfiguration : IEntityTypeConfiguration<TaskTemplate>
+{
+  public void Configure(EntityTypeBuilder<TaskTemplate> builder)
+  {
+    builder.ToTable("TaskTemplates");
+    builder.Property(t => t.Title).HasMaxLength(200).IsRequired();
+    builder.Property(t => t.Description).HasMaxLength(500);
+    builder.Property(t => t.NumericUnit).HasMaxLength(50);
+    builder.HasIndex(t => new { t.TenantId, t.IsActive });
+  }
+}
+
 public class TaskPhotoConfiguration : IEntityTypeConfiguration<TaskPhoto>
 {
   public void Configure(EntityTypeBuilder<TaskPhoto> builder)

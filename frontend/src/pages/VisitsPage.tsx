@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { getVisits, getPdvs, getUsers, createVisit, updateVisit, cancelVisit, type Visit, type Pdv, type FieldUser, type CreateVisitRequest } from '../lib/api'
+import { getVisits, getPdvs, getUsers, createVisit, updateVisit, cancelVisit, getTaskTemplates, type Visit, type Pdv, type FieldUser, type CreateVisitRequest, type TaskTemplate } from '../lib/api'
 import { getUser } from '../lib/auth'
 import { useState, useEffect } from 'react'
 import { MapPin, Clock, CheckCircle, AlertCircle, PlayCircle, Calendar, Search, Star, Plus, Pencil, Trash2, X, ChevronDown, XCircle } from 'lucide-react'
@@ -43,6 +43,11 @@ export default function VisitsPage() {
   const canCompleteTask = canManage || currentUser?.id === selected?.userId
   const { data: pdvs = [] } = useQuery({ queryKey: ['pdvs'], queryFn: () => getPdvs().then(r => r.data) })
   const { data: users = [] } = useQuery({ queryKey: ['users'], queryFn: () => getUsers().then(r => r.data) })
+  const { data: taskTemplates = [] } = useQuery({
+    queryKey: ['task-templates'],
+    queryFn: () => getTaskTemplates().then(r => r.data),
+    enabled: canManage,
+  })
 
   const createMut = useMutation({
     mutationFn: createVisit,
@@ -101,6 +106,7 @@ export default function VisitsPage() {
             visit={editing}
             users={users}
             pdvs={pdvs}
+            taskTemplates={taskTemplates}
             onSubmit={(data) => {
               if (editing) updateMut.mutate({ id: editing.id, data })
               else createMut.mutate(data)
@@ -321,11 +327,16 @@ function DetailRow({ label, value }: { label: string; value: string }) {
   )
 }
 
+const TASK_TYPE_LABELS: Record<string, string> = {
+  Photo: 'Foto', Checklist: 'Verificación', Numeric: 'Numérico', Text: 'Texto',
+}
+
 // ─── Visit Form ──────────────────────────────────────────────────────────────
-function VisitForm({ visit, users, pdvs, onSubmit, onCancel, loading }: {
+function VisitForm({ visit, users, pdvs, taskTemplates, onSubmit, onCancel, loading }: {
   visit: Visit | null
   users: FieldUser[]
   pdvs: Pdv[]
+  taskTemplates: TaskTemplate[]
   onSubmit: (data: CreateVisitRequest) => void
   onCancel: () => void
   loading: boolean
@@ -335,8 +346,15 @@ function VisitForm({ visit, users, pdvs, onSubmit, onCancel, loading }: {
     pointOfSaleId: visit?.pointOfSaleId?.toString() ?? '',
     plannedDate: visit?.plannedDate ?? new Date().toISOString().split('T')[0],
   })
+  const [selectedTemplateIds, setSelectedTemplateIds] = useState<number[]>([])
 
   const set = (k: keyof typeof form, v: string) => setForm(f => ({ ...f, [k]: v }))
+
+  function toggleTemplate(id: number) {
+    setSelectedTemplateIds(prev =>
+      prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]
+    )
+  }
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -344,10 +362,12 @@ function VisitForm({ visit, users, pdvs, onSubmit, onCancel, loading }: {
       userId: Number(form.userId),
       pointOfSaleId: Number(form.pointOfSaleId),
       plannedDate: form.plannedDate,
+      taskTemplateIds: selectedTemplateIds.length > 0 ? selectedTemplateIds : undefined,
     })
   }
 
   const promoters = users.filter(u => u.role === 'Promoter')
+  const isCreate = visit === null
 
   return (
     <form onSubmit={handleSubmit} className="bg-white rounded-xl border border-indigo-200 shadow-sm p-5">
@@ -387,6 +407,40 @@ function VisitForm({ visit, users, pdvs, onSubmit, onCancel, loading }: {
             className="w-full px-3 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
         </div>
       </div>
+
+      {/* Task templates — only shown on create */}
+      {isCreate && taskTemplates.length > 0 && (
+        <div className="mt-4">
+          <label className="block text-xs font-medium text-gray-500 mb-2">Tareas ad-hoc (opcional)</label>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-40 overflow-y-auto p-1">
+            {taskTemplates.map(tmpl => (
+              <label
+                key={tmpl.id}
+                className={clsx(
+                  'flex items-start gap-2.5 p-2.5 rounded-xl border cursor-pointer transition text-sm',
+                  selectedTemplateIds.includes(tmpl.id)
+                    ? 'border-indigo-300 bg-indigo-50'
+                    : 'border-gray-100 bg-gray-50 hover:border-gray-200'
+                )}
+              >
+                <input
+                  type="checkbox"
+                  checked={selectedTemplateIds.includes(tmpl.id)}
+                  onChange={() => toggleTemplate(tmpl.id)}
+                  className="mt-0.5 w-4 h-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
+                />
+                <div className="min-w-0">
+                  <p className="font-medium text-gray-900 truncate">{tmpl.title}</p>
+                  <p className="text-xs text-gray-400">{TASK_TYPE_LABELS[tmpl.type] ?? tmpl.type}{tmpl.isRequired ? ' · obligatoria' : ''}</p>
+                </div>
+              </label>
+            ))}
+          </div>
+          {selectedTemplateIds.length > 0 && (
+            <p className="text-xs text-indigo-600 mt-1.5">{selectedTemplateIds.length} tarea(s) seleccionada(s)</p>
+          )}
+        </div>
+      )}
 
       <div className="flex justify-end gap-2 mt-4">
         <button type="button" onClick={onCancel}

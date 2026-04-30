@@ -70,7 +70,7 @@ export const updateProduct = (id: number, data: CreateProductPayload) => api.put
 export const toggleProductActive = (id: number) => api.patch(`/products/${id}/toggle-active`)
 
 // Visits
-export interface CreateVisitRequest { userId: number; pointOfSaleId: number; plannedDate: string }
+export interface CreateVisitRequest { userId: number; pointOfSaleId: number; plannedDate: string; taskTemplateIds?: number[] }
 export const getVisits = (date?: string) => api.get<Visit[]>('/visits', { params: { date } })
 export const createVisit = (data: CreateVisitRequest & { surveyId?: number }) =>
   api.post<Visit>('/visits', data)
@@ -267,6 +267,37 @@ export const uploadTaskPhoto = (taskId: number, file: File) => {
 
 export const deleteTaskPhoto = (photoId: number) =>
   api.delete(`/task-photos/${photoId}`)
+
+// Task Catalog
+export interface TaskTemplate {
+  id: number
+  tenantId: number
+  order: number
+  type: VisitTaskType
+  title: string
+  description: string | null
+  isRequired: boolean
+  minPhotos: number
+  numericUnit: string | null
+  isActive: boolean
+}
+
+export interface CreateTaskTemplatePayload {
+  order: number
+  type: VisitTaskType
+  title: string
+  description?: string | null
+  isRequired: boolean
+  minPhotos: number
+  numericUnit?: string | null
+}
+
+export const getTaskTemplates = () => api.get<TaskTemplate[]>('/task-templates')
+export const createTaskTemplate = (data: CreateTaskTemplatePayload) =>
+  api.post<TaskTemplate>('/task-templates', data)
+export const updateTaskTemplate = (id: number, data: CreateTaskTemplatePayload) =>
+  api.put<TaskTemplate>(`/task-templates/${id}`, data)
+export const deleteTaskTemplate = (id: number) => api.delete(`/task-templates/${id}`)
 
 // Coverage
 export const getCoverage = () => api.get<CoverageRecord[]>('/coverage')

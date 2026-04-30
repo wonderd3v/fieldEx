@@ -387,6 +387,52 @@ namespace wonderd3v.Infrastructure.Data.Migrations
                     b.ToTable("TaskPhotos", (string)null);
                 });
 
+            modelBuilder.Entity("wonderd3v.Core.FieldExAggregate.TaskTemplate", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsRequired")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("MinPhotos")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("NumericUnit")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<int>("Order")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "IsActive");
+
+                    b.ToTable("TaskTemplates", (string)null);
+                });
+
             modelBuilder.Entity("wonderd3v.Core.FieldExAggregate.Tenant", b =>
                 {
                     b.Property<int>("Id")

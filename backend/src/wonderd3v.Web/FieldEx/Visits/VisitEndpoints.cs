@@ -10,7 +10,7 @@ public record VisitDto(int Id, int UserId, string UserName, int PointOfSaleId, s
   string PlannedDate, string Status, DateTimeOffset? CheckInAt, DateTimeOffset? CheckOutAt, int? Score, string? Notes,
   int? ItineraryId, bool? CheckInGeoWarning, double? CheckInDistanceMeters);
 
-public record CreateVisitRequest(int UserId, int PointOfSaleId, int? SurveyId, string PlannedDate);
+public record CreateVisitRequest(int UserId, int PointOfSaleId, int? SurveyId, string PlannedDate, int[]? TaskTemplateIds);
 public record UpdateVisitRequest(int UserId, int PointOfSaleId, string PlannedDate);
 public record CheckInRequest(double Latitude, double Longitude);
 public record CheckOutRequest(double Latitude, double Longitude, string? Notes, int? PerfectStoreScore, List<AnswerDto>? Answers);
@@ -64,6 +64,31 @@ public class CreateVisitEndpoint(AppDbContext db) : Endpoint<CreateVisitRequest,
     };
     db.Visits.Add(visit);
     await db.SaveChangesAsync(ct);
+
+    if (req.TaskTemplateIds != null && req.TaskTemplateIds.Length > 0)
+    {
+      var templates = await db.TaskTemplates
+        .Where(t => req.TaskTemplateIds.Contains(t.Id) && t.IsActive)
+        .ToListAsync(ct);
+      foreach (var tmpl in templates.OrderBy(t => t.Order))
+      {
+        db.VisitTasks.Add(new VisitTask
+        {
+          VisitId = visit.Id,
+          Type = tmpl.Type,
+          Title = tmpl.Title,
+          Description = tmpl.Description,
+          IsRequired = tmpl.IsRequired,
+          MinPhotos = tmpl.MinPhotos,
+          NumericUnit = tmpl.NumericUnit,
+          Order = tmpl.Order,
+          Status = VisitTaskStatus.Pending,
+          IsSystemTask = false
+        });
+      }
+      await db.SaveChangesAsync(ct);
+    }
+
     var pdv = await db.PointsOfSale.FindAsync([req.PointOfSaleId], ct);
     var user = await db.FieldUsers.FindAsync([req.UserId], ct);
     await SendAsync(new VisitDto(visit.Id, visit.UserId, user?.Name ?? "", visit.PointOfSaleId, pdv?.Name ?? "", pdv?.Address ?? "", req.PlannedDate, "Scheduled", null, null, null, null, null, null, null),

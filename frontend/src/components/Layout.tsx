@@ -4,7 +4,7 @@ import { ROLE_LABELS } from '../lib/api'
 import {
   LayoutDashboard, Store, Users, Package, MapPin, ClipboardList,
   Target, Bell, Settings, Zap, LogOut, ChevronDown, Activity, Radio, BarChart2, CalendarClock,
-  ListChecks, Building2,
+  ListChecks, Building2, ClipboardCheck,
 } from 'lucide-react'
 import { clsx } from 'clsx'
 import { useState } from 'react'
@@ -19,6 +19,7 @@ const NAV = [
   { label: 'Monitor de campo', icon: Radio, to: '/monitor', roles: ['Director', 'Supervisor'] },
   { label: 'Cobertura', icon: BarChart2, to: '/coverage', roles: ['Director', 'Supervisor'] },
   { label: 'Cola de revisión', icon: ListChecks, to: '/review-queue', roles: ['Director', 'Supervisor'] },
+  { label: 'Catálogo de Tareas', icon: ClipboardCheck, to: '/task-catalog', roles: ['Director', 'Supervisor'] },
   { label: 'Tenants', icon: Building2, to: '/tenants', roles: ['Director'] },
   { label: 'Encuestas', icon: ClipboardList, to: '/surveys' },
   { label: 'Metas', icon: Target, to: '/goals' },
