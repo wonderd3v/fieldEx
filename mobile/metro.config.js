@@ -1,5 +1,8 @@
 const { getDefaultConfig } = require('expo/metro-config');
-const { withNativeWind } = require('nativewind/metro');
 
 const config = getDefaultConfig(__dirname);
-module.exports = withNativeWind(config, { input: './global.css' });
+
+// CSS support for NativeWind (manual — avoids withNativeWind ESM issue on Windows)
+config.resolver.sourceExts.push('css');
+
+module.exports = config;

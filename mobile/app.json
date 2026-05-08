@@ -49,7 +49,7 @@
       ]
     ],
     "extra": {
-      "apiBaseUrl": "http://10.0.2.2:5000/api/fieldex"
+      "apiBaseUrl": "http://localhost:5000/api/fieldex"
     },
     "experiments": {
       "typedRoutes": true
