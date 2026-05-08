@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { getTenants, type Tenant } from '../lib/api'
 import { getUser, setAuth, clearAuth } from '../lib/auth'
-import { Building2, Zap, LogOut, ChevronRight } from 'lucide-react'
+import { Building2, Zap, LogOut, ChevronRight, Shield } from 'lucide-react'
 
 export default function SelectEnvironmentPage() {
   const navigate = useNavigate()
@@ -46,6 +46,17 @@ export default function SelectEnvironmentPage() {
           <h1 className="text-3xl font-bold text-gray-900 mb-2">Selecciona un ambiente</h1>
           <p className="text-gray-500">Elige la empresa o cuenta con la que deseas trabajar</p>
         </div>
+
+        {user?.role === 'Director' && (
+          <div className="mb-8 flex justify-center">
+            <button
+              onClick={() => navigate('/admin/tenants')}
+              className="flex items-center gap-2.5 px-5 py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-semibold transition shadow-lg shadow-indigo-200"
+            >
+              <Shield size={16} /> Panel de Administración
+            </button>
+          </div>
+        )}
 
         {loading ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

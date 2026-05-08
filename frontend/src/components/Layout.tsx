@@ -4,7 +4,7 @@ import { ROLE_LABELS } from '../lib/api'
 import {
   LayoutDashboard, Store, Users, Package, MapPin,
   Settings, Zap, LogOut, ChevronDown, Activity, Radio, BarChart2, CalendarClock,
-  ListChecks, Building2, ClipboardCheck, CheckSquare,
+  ListChecks, ClipboardCheck, CheckSquare, Shield,
 } from 'lucide-react'
 import { clsx } from 'clsx'
 import { useState } from 'react'
@@ -21,7 +21,6 @@ const NAV = [
   { label: 'Cola de revisión', icon: ListChecks, to: '/review-queue', roles: ['Director', 'Supervisor'] },
   { label: 'Catálogo de Tareas', icon: ClipboardCheck, to: '/task-catalog', roles: ['Director', 'Supervisor'] },
   { label: 'Tareas Ejecutadas', icon: CheckSquare, to: '/executed-tasks', roles: ['Director', 'Supervisor'] },
-  { label: 'Tenants', icon: Building2, to: '/tenants', roles: ['Director'] },
 ]
 
 export default function Layout({ children }: { children: React.ReactNode }) {
@@ -85,6 +84,11 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           <Link to="/settings" className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-gray-500 hover:bg-gray-100 hover:text-gray-900 transition">
             <Settings size={18} /> Configuración
           </Link>
+          {user?.role === 'Director' && (
+            <Link to="/admin/tenants" className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-indigo-500 hover:bg-indigo-50 hover:text-indigo-700 transition">
+              <Shield size={18} /> Administración
+            </Link>
+          )}
 
           {/* User menu */}
           <div className="relative mt-1">
