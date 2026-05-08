@@ -7,7 +7,6 @@ public class Visit : EntityBase, IAggregateRoot
   public int TenantId { get; set; }
   public int UserId { get; set; }
   public int PointOfSaleId { get; set; }
-  public int? SurveyId { get; set; }
   public DateOnly PlannedDate { get; set; }
   public VisitStatus Status { get; set; } = VisitStatus.Scheduled;
 
@@ -33,18 +32,4 @@ public class Visit : EntityBase, IAggregateRoot
   public VisitItinerary? Itinerary { get; set; }
   public List<VisitTask> Tasks { get; private set; } = [];
 
-  private readonly List<SurveyResponse> _responses = [];
-  public IReadOnlyCollection<SurveyResponse> Responses => _responses.AsReadOnly();
-  public void AddResponse(SurveyResponse response) => _responses.Add(response);
-}
-
-public class SurveyResponse : EntityBase
-{
-  public int VisitId { get; set; }
-  public int QuestionId { get; set; }
-  public string? TextValue { get; set; }
-  public decimal? NumericValue { get; set; }
-  public bool? BoolValue { get; set; }
-  public string? PhotoUrl { get; set; }
-  public DateTimeOffset AnsweredAt { get; set; } = DateTimeOffset.UtcNow;
 }

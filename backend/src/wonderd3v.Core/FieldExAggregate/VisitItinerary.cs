@@ -21,7 +21,6 @@ public class VisitItinerary : EntityBase, IAggregateRoot
   public int TenantId { get; set; }
   public int UserId { get; set; }
   public int PointOfSaleId { get; set; }
-  public int? SurveyId { get; set; }
   public string Name { get; set; } = string.Empty;
 
   /// <summary>Mon=1, Tue=2, Wed=4, Thu=8, Fri=16, Sat=32, Sun=64 — bitwise OR to combine.</summary>
@@ -35,6 +34,5 @@ public class VisitItinerary : EntityBase, IAggregateRoot
 
   public User? User { get; set; }
   public PointOfSale? PointOfSale { get; set; }
-  public Survey? Survey { get; set; }
   public List<ItineraryTask> Tasks { get; private set; } = [];
 }

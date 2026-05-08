@@ -72,7 +72,7 @@ export const toggleProductActive = (id: number) => api.patch(`/products/${id}/to
 // Visits
 export interface CreateVisitRequest { userId: number; pointOfSaleId: number; plannedDate: string; taskTemplateIds?: number[] }
 export const getVisits = (date?: string) => api.get<Visit[]>('/visits', { params: { date } })
-export const createVisit = (data: CreateVisitRequest & { surveyId?: number }) =>
+export const createVisit = (data: CreateVisitRequest) =>
   api.post<Visit>('/visits', data)
 export const updateVisit = (id: number, data: CreateVisitRequest) =>
   api.put<Visit>(`/visits/${id}`, data)
@@ -82,15 +82,6 @@ export const checkIn = (id: number, lat: number, lng: number) =>
 export const checkOut = (id: number, data: { latitude: number; longitude: number; notes?: string; perfectStoreScore?: number }) =>
   api.post(`/visits/${id}/checkout`, data)
 export const getPendingReviewVisits = () => api.get<PendingReviewVisit[]>('/visits/pending-review')
-
-// Surveys
-export const getSurveys = () => api.get<Survey[]>('/surveys')
-
-// Goals
-export const getGoals = () => api.get<Goal[]>('/goals')
-export const createGoal = (data: CreateGoalPayload) => api.post<Goal>('/goals', data)
-export const updateGoal = (id: number, data: Partial<Goal>) => api.put<Goal>(`/goals/${id}`, data)
-export const deleteGoal = (id: number) => api.delete(`/goals/${id}`)
 
 // Types
 export interface Tenant { id: number; name: string; slug: string; logoUrl?: string }
@@ -103,7 +94,6 @@ export interface DashboardStats {
   visitsInProgress: number; visitsMissed: number; fieldTeamTotal: number; fieldTeamOnline: number
   fieldTeamOffline: number; visitCompletionRate: number; avgPerfectStoreScore: number
   weeklyTrend: { day: string; completed: number; missed: number; pending: number }[]
-  goals: { name: string; target: number; current: number; progress: number; type: string }[]
 }
 export interface Pdv {
   id: number; name: string; code: string; address: string; city?: string; channel?: string
@@ -129,20 +119,6 @@ export interface PendingReviewVisit {
   id: number; userId: number; userName: string; pointOfSaleId: number; pdvName: string
   plannedDate: string; visitStatus: string; tasksAwaitingReview: number; tasksTotal: number
 }
-export interface Goal {
-  id: number; name: string; type: string; period: string
-  targetValue: number; currentValue: number; progressPercent: number
-  assignedUserName?: string; startDate: string; endDate: string; isActive: boolean
-}
-export interface CreateGoalPayload {
-  name: string; type: string; period: string; targetValue: number
-  userId?: number; startDate: string; endDate: string
-}
-export interface Survey {
-  id: number; name: string; description?: string; isActive: boolean; requiresPhoto: boolean
-  questions: { id: number; text: string; type: string; isRequired: boolean; order: number }[]
-}
-
 // Itineraries
 export const DAY_MASK = { Mon: 1, Tue: 2, Wed: 4, Thu: 8, Fri: 16, Sat: 32, Sun: 64 } as const
 export const DAY_LABELS_ES = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'] as const
@@ -151,14 +127,13 @@ export const DAY_MASK_VALUES = [1, 2, 4, 8, 16, 32, 64] as const
 export interface Itinerary {
   id: number; userId: number; userName: string
   pointOfSaleId: number; pdvName: string
-  surveyId?: number; surveyName?: string
   name: string; daysOfWeekMask: number
   timeOfDay?: string; startDate: string; endDate?: string
   isActive: boolean; upcoming: string[]
 }
 
 export interface CreateItineraryPayload {
-  userId: number; pointOfSaleId: number; surveyId?: number
+  userId: number; pointOfSaleId: number
   name: string; daysOfWeekMask: number; timeOfDay?: string
   startDate: string; endDate?: string
 }

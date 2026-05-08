@@ -6,16 +6,16 @@ namespace wonderd3v.Web.FieldEx.Itineraries;
 
 public record ItineraryDto(
   int Id, int UserId, string UserName, int PointOfSaleId, string PdvName,
-  int? SurveyId, string? SurveyName, string Name, byte DaysOfWeekMask,
+  string Name, byte DaysOfWeekMask,
   string? TimeOfDay, string StartDate, string? EndDate, bool IsActive,
   List<string> Upcoming);
 
 public record CreateItineraryRequest(
-  int UserId, int PointOfSaleId, int? SurveyId, string Name,
+  int UserId, int PointOfSaleId, string Name,
   byte DaysOfWeekMask, string? TimeOfDay, string StartDate, string? EndDate);
 
 public record UpdateItineraryRequest(
-  int UserId, int PointOfSaleId, int? SurveyId, string Name,
+  int UserId, int PointOfSaleId, string Name,
   byte DaysOfWeekMask, string? TimeOfDay, string StartDate, string? EndDate);
 
 public record PreviewItineraryRequest(
@@ -23,7 +23,7 @@ public record PreviewItineraryRequest(
 
 file static class ItineraryMapper
 {
-  internal static ItineraryDto ToDto(VisitItinerary i, string userName, string pdvName, string? surveyName)
+  internal static ItineraryDto ToDto(VisitItinerary i, string userName, string pdvName)
   {
     var today = FieldExTimeZone.Today();
     var upcoming = ItineraryDateCalculator
@@ -33,7 +33,7 @@ file static class ItineraryMapper
 
     return new ItineraryDto(
       i.Id, i.UserId, userName, i.PointOfSaleId, pdvName,
-      i.SurveyId, surveyName, i.Name, i.DaysOfWeekMask,
+      i.Name, i.DaysOfWeekMask,
       i.TimeOfDay?.ToString("HH:mm"), i.StartDate.ToString("yyyy-MM-dd"),
       i.EndDate?.ToString("yyyy-MM-dd"), i.IsActive, upcoming);
   }
@@ -52,7 +52,6 @@ public class ListItinerariesEndpoint(AppDbContext db) : EndpointWithoutRequest<L
     var query = db.VisitItineraries
       .Include(i => i.User)
       .Include(i => i.PointOfSale)
-      .Include(i => i.Survey)
       .Where(i => i.TenantId == tenantId);
 
     if (role == "Promoter") query = query.Where(i => i.UserId == userId);
@@ -60,7 +59,7 @@ public class ListItinerariesEndpoint(AppDbContext db) : EndpointWithoutRequest<L
     var itineraries = await query.OrderBy(i => i.Name).ToListAsync(ct);
 
     await SendOkAsync(itineraries.Select(i =>
-      ItineraryMapper.ToDto(i, i.User?.Name ?? "", i.PointOfSale?.Name ?? "", i.Survey?.Name)).ToList(), ct);
+      ItineraryMapper.ToDto(i, i.User?.Name ?? "", i.PointOfSale?.Name ?? "")).ToList(), ct);
   }
 }
 
@@ -76,12 +75,11 @@ public class GetItineraryEndpoint(AppDbContext db) : EndpointWithoutRequest<Itin
     var i = await db.VisitItineraries
       .Include(x => x.User)
       .Include(x => x.PointOfSale)
-      .Include(x => x.Survey)
       .FirstOrDefaultAsync(x => x.Id == id && x.TenantId == tenantId, ct);
 
     if (i is null) { await SendNotFoundAsync(ct); return; }
 
-    await SendOkAsync(ItineraryMapper.ToDto(i, i.User?.Name ?? "", i.PointOfSale?.Name ?? "", i.Survey?.Name), ct);
+    await SendOkAsync(ItineraryMapper.ToDto(i, i.User?.Name ?? "", i.PointOfSale?.Name ?? ""), ct);
   }
 }
 
@@ -105,19 +103,11 @@ public class CreateItineraryEndpoint(AppDbContext db, IItineraryMaterializer mat
     var pdv = await db.PointsOfSale.FirstOrDefaultAsync(p => p.Id == req.PointOfSaleId && p.TenantId == tenantId, ct);
     if (pdv is null) { AddError("pointOfSaleId", "Point of sale not found in this tenant."); await SendErrorsAsync(400, ct); return; }
 
-    Survey? survey = null;
-    if (req.SurveyId.HasValue)
-    {
-      survey = await db.Surveys.FirstOrDefaultAsync(s => s.Id == req.SurveyId && s.TenantId == tenantId, ct);
-      if (survey is null) { AddError("surveyId", "Survey not found in this tenant."); await SendErrorsAsync(400, ct); return; }
-    }
-
     var itinerary = new VisitItinerary
     {
       TenantId = tenantId,
       UserId = req.UserId,
       PointOfSaleId = req.PointOfSaleId,
-      SurveyId = req.SurveyId,
       Name = req.Name,
       DaysOfWeekMask = req.DaysOfWeekMask,
       TimeOfDay = req.TimeOfDay != null ? TimeOnly.Parse(req.TimeOfDay) : null,
@@ -131,7 +121,7 @@ public class CreateItineraryEndpoint(AppDbContext db, IItineraryMaterializer mat
 
     await materializer.MaterializeAsync(itinerary, ct);
 
-    await SendAsync(ItineraryMapper.ToDto(itinerary, user.Name, pdv.Name, survey?.Name), 201, ct);
+    await SendAsync(ItineraryMapper.ToDto(itinerary, user.Name, pdv.Name), 201, ct);
   }
 }
 
@@ -159,18 +149,10 @@ public class UpdateItineraryEndpoint(AppDbContext db, IItineraryMaterializer mat
     var pdv = await db.PointsOfSale.FirstOrDefaultAsync(p => p.Id == req.PointOfSaleId && p.TenantId == tenantId, ct);
     if (pdv is null) { AddError("pointOfSaleId", "Point of sale not found in this tenant."); await SendErrorsAsync(400, ct); return; }
 
-    Survey? survey = null;
-    if (req.SurveyId.HasValue)
-    {
-      survey = await db.Surveys.FirstOrDefaultAsync(s => s.Id == req.SurveyId && s.TenantId == tenantId, ct);
-      if (survey is null) { AddError("surveyId", "Survey not found in this tenant."); await SendErrorsAsync(400, ct); return; }
-    }
-
     await materializer.PurgeFutureScheduledAsync(id, ct);
 
     itinerary.UserId = req.UserId;
     itinerary.PointOfSaleId = req.PointOfSaleId;
-    itinerary.SurveyId = req.SurveyId;
     itinerary.Name = req.Name;
     itinerary.DaysOfWeekMask = req.DaysOfWeekMask;
     itinerary.TimeOfDay = req.TimeOfDay != null ? TimeOnly.Parse(req.TimeOfDay) : null;
@@ -181,7 +163,7 @@ public class UpdateItineraryEndpoint(AppDbContext db, IItineraryMaterializer mat
 
     await materializer.MaterializeAsync(itinerary, ct);
 
-    await SendOkAsync(ItineraryMapper.ToDto(itinerary, user.Name, pdv.Name, survey?.Name), ct);
+    await SendOkAsync(ItineraryMapper.ToDto(itinerary, user.Name, pdv.Name), ct);
   }
 }
 
@@ -229,7 +211,7 @@ public class ReactivateItineraryEndpoint(AppDbContext db, IItineraryMaterializer
     var id = Route<int>("id");
 
     var i = await db.VisitItineraries
-      .Include(x => x.User).Include(x => x.PointOfSale).Include(x => x.Survey)
+      .Include(x => x.User).Include(x => x.PointOfSale)
       .FirstOrDefaultAsync(x => x.Id == id && x.TenantId == tenantId, ct);
     if (i is null) { await SendNotFoundAsync(ct); return; }
 
@@ -239,7 +221,7 @@ public class ReactivateItineraryEndpoint(AppDbContext db, IItineraryMaterializer
 
     await materializer.MaterializeAsync(i, ct);
 
-    await SendOkAsync(ItineraryMapper.ToDto(i, i.User?.Name ?? "", i.PointOfSale?.Name ?? "", i.Survey?.Name), ct);
+    await SendOkAsync(ItineraryMapper.ToDto(i, i.User?.Name ?? "", i.PointOfSale?.Name ?? ""), ct);
   }
 }
 

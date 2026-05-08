@@ -16,12 +16,10 @@ public record DashboardStats(
   int FieldTeamOffline,
   double VisitCompletionRate,
   double AvgPerfectStoreScore,
-  List<DailyVisitStat> WeeklyTrend,
-  List<GoalStat> Goals
+  List<DailyVisitStat> WeeklyTrend
 );
 
 public record DailyVisitStat(string Day, int Completed, int Missed, int Pending);
-public record GoalStat(string Name, double Target, double Current, double Progress, string Type);
 
 public class DashboardEndpoint(AppDbContext db) : EndpointWithoutRequest<DashboardStats>
 {
@@ -75,18 +73,13 @@ public class DashboardEndpoint(AppDbContext db) : EndpointWithoutRequest<Dashboa
       );
     }).ToList();
 
-    var goals = await db.Goals
-      .Where(g => g.TenantId == tenantId && g.IsActive)
-      .Select(g => new GoalStat(g.Name, (double)g.TargetValue, (double)g.CurrentValue, (double)g.ProgressPercent, g.Type.ToString()))
-      .ToListAsync(ct);
-
     var rate = total > 0 ? (double)(completed + inProgress) / total * 100 : 0;
 
     await SendOkAsync(new DashboardStats(
       pdvCount, total, completed, pending, inProgress, missed,
       teamStats.Total, teamStats.Online, teamStats.Total - teamStats.Online,
       Math.Round(rate, 1), Math.Round(avgScore, 1),
-      trend, goals
+      trend
     ), ct);
   }
 }

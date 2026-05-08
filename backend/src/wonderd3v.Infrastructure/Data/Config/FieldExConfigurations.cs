@@ -45,41 +45,15 @@ public class ProductConfiguration : IEntityTypeConfiguration<Product>
   }
 }
 
-public class SurveyConfiguration : IEntityTypeConfiguration<Survey>
-{
-  public void Configure(EntityTypeBuilder<Survey> builder)
-  {
-    builder.Property(s => s.Name).HasMaxLength(300).IsRequired();
-    builder.HasMany(s => s.Questions)
-           .WithOne(q => q.Survey)
-           .HasForeignKey(q => q.SurveyId)
-           .OnDelete(DeleteBehavior.Cascade);
-  }
-}
-
 public class VisitConfiguration : IEntityTypeConfiguration<Visit>
 {
   public void Configure(EntityTypeBuilder<Visit> builder)
   {
-    builder.HasMany(v => v.Responses)
-           .WithOne()
-           .HasForeignKey(r => r.VisitId)
-           .OnDelete(DeleteBehavior.Cascade);
     builder.HasOne(v => v.Itinerary)
            .WithMany()
            .HasForeignKey(v => v.ItineraryId)
            .OnDelete(DeleteBehavior.Restrict);
     builder.HasIndex(v => new { v.TenantId, v.UserId, v.PointOfSaleId, v.PlannedDate });
-  }
-}
-
-public class GoalConfiguration : IEntityTypeConfiguration<Goal>
-{
-  public void Configure(EntityTypeBuilder<Goal> builder)
-  {
-    builder.Property(g => g.Name).HasMaxLength(200).IsRequired();
-    builder.Property(g => g.TargetValue).HasColumnType("decimal(18,2)");
-    builder.Property(g => g.CurrentValue).HasColumnType("decimal(18,2)");
   }
 }
 
@@ -90,7 +64,6 @@ public class VisitItineraryConfiguration : IEntityTypeConfiguration<VisitItinera
     builder.Property(i => i.Name).HasMaxLength(300).IsRequired();
     builder.HasOne(i => i.User).WithMany().HasForeignKey(i => i.UserId).OnDelete(DeleteBehavior.Restrict);
     builder.HasOne(i => i.PointOfSale).WithMany().HasForeignKey(i => i.PointOfSaleId).OnDelete(DeleteBehavior.Restrict);
-    builder.HasOne(i => i.Survey).WithMany().HasForeignKey(i => i.SurveyId).OnDelete(DeleteBehavior.Restrict);
     builder.HasIndex(i => new { i.TenantId, i.UserId, i.IsActive });
   }
 }

@@ -114,31 +114,6 @@ export default function DashboardPage() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {/* Goals */}
-        <div className="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
-          <h3 className="font-semibold text-gray-900 mb-4">Metas del mes</h3>
-          <div className="space-y-4">
-            {d.goals.map(goal => (
-              <div key={goal.name}>
-                <div className="flex justify-between items-center mb-1.5">
-                  <span className="text-sm font-medium text-gray-700">{goal.name}</span>
-                  <span className={clsx('text-sm font-bold', goal.progress >= 80 ? 'text-emerald-600' : goal.progress >= 60 ? 'text-amber-600' : 'text-red-600')}>
-                    {goal.progress.toFixed(0)}%
-                  </span>
-                </div>
-                <div className="h-2.5 bg-gray-100 rounded-full overflow-hidden">
-                  <div
-                    className={clsx('h-full rounded-full transition-all duration-700',
-                      goal.progress >= 80 ? 'bg-emerald-500' : goal.progress >= 60 ? 'bg-amber-500' : 'bg-red-500')}
-                    style={{ width: `${goal.progress}%` }}
-                  />
-                </div>
-                <p className="text-xs text-gray-400 mt-1">{goal.current.toFixed(0)} / {goal.target.toFixed(0)}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-
         {/* Field team status */}
         <div className="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
           <h3 className="font-semibold text-gray-900 mb-4">Estado del equipo</h3>

@@ -36,7 +36,6 @@ public class ItineraryMaterializer(AppDbContext db, IPhotoStorage photoStorage) 
           TenantId = itinerary.TenantId,
           UserId = itinerary.UserId,
           PointOfSaleId = itinerary.PointOfSaleId,
-          SurveyId = itinerary.SurveyId,
           PlannedDate = date,
           Status = VisitStatus.Scheduled,
           ItineraryId = itinerary.Id

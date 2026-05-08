@@ -19,11 +19,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options,
   public DbSet<User> FieldUsers => Set<User>();
   public DbSet<PointOfSale> PointsOfSale => Set<PointOfSale>();
   public DbSet<Product> Products => Set<Product>();
-  public DbSet<Survey> Surveys => Set<Survey>();
-  public DbSet<SurveyQuestion> SurveyQuestions => Set<SurveyQuestion>();
   public DbSet<Visit> Visits => Set<Visit>();
-  public DbSet<SurveyResponse> SurveyResponses => Set<SurveyResponse>();
-  public DbSet<Goal> Goals => Set<Goal>();
   public DbSet<VisitItinerary> VisitItineraries => Set<VisitItinerary>();
   public DbSet<ItineraryTask> ItineraryTasks => Set<ItineraryTask>();
   public DbSet<VisitTask> VisitTasks => Set<VisitTask>();
@@ -41,8 +37,6 @@ public class AppDbContext(DbContextOptions<AppDbContext> options,
     modelBuilder.Entity<PointOfSale>().HasQueryFilter(e => _tenantId == null || e.TenantId == _tenantId);
     modelBuilder.Entity<VisitItinerary>().HasQueryFilter(e => _tenantId == null || e.TenantId == _tenantId);
     modelBuilder.Entity<Product>().HasQueryFilter(e => _tenantId == null || e.TenantId == _tenantId);
-    modelBuilder.Entity<Survey>().HasQueryFilter(e => _tenantId == null || e.TenantId == _tenantId);
-    modelBuilder.Entity<Goal>().HasQueryFilter(e => _tenantId == null || e.TenantId == _tenantId);
     // VisitTask and TaskPhoto filter through Visit navigation — no TenantId column, use join
     modelBuilder.Entity<VisitTask>().HasQueryFilter(e => _tenantId == null || e.Visit!.TenantId == _tenantId);
     modelBuilder.Entity<TaskPhoto>().HasQueryFilter(e => _tenantId == null || e.VisitTask!.Visit!.TenantId == _tenantId);

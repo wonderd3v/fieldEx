@@ -10,11 +10,10 @@ public record VisitDto(int Id, int UserId, string UserName, int PointOfSaleId, s
   string PlannedDate, string Status, DateTimeOffset? CheckInAt, DateTimeOffset? CheckOutAt, int? Score, string? Notes,
   int? ItineraryId, bool? CheckInGeoWarning, double? CheckInDistanceMeters);
 
-public record CreateVisitRequest(int UserId, int PointOfSaleId, int? SurveyId, string PlannedDate, int[]? TaskTemplateIds);
+public record CreateVisitRequest(int UserId, int PointOfSaleId, string PlannedDate, int[]? TaskTemplateIds);
 public record UpdateVisitRequest(int UserId, int PointOfSaleId, string PlannedDate);
 public record CheckInRequest(double Latitude, double Longitude);
-public record CheckOutRequest(double Latitude, double Longitude, string? Notes, int? PerfectStoreScore, List<AnswerDto>? Answers);
-public record AnswerDto(int QuestionId, string? TextValue, decimal? NumericValue, bool? BoolValue);
+public record CheckOutRequest(double Latitude, double Longitude, string? Notes, int? PerfectStoreScore);
 
 public class ListVisitsEndpoint(AppDbContext db) : EndpointWithoutRequest<List<VisitDto>>
 {
@@ -60,7 +59,7 @@ public class CreateVisitEndpoint(AppDbContext db) : Endpoint<CreateVisitRequest,
     var visit = new Visit
     {
       TenantId = tenantId, UserId = req.UserId, PointOfSaleId = req.PointOfSaleId,
-      SurveyId = req.SurveyId, PlannedDate = DateOnly.Parse(req.PlannedDate), Status = VisitStatus.Scheduled
+      PlannedDate = DateOnly.Parse(req.PlannedDate), Status = VisitStatus.Scheduled
     };
     db.Visits.Add(visit);
     await db.SaveChangesAsync(ct);
@@ -321,12 +320,6 @@ public class CheckOutEndpoint(AppDbContext db, IHubContext<FieldMonitorHub> hub)
     visit.CheckOutLongitude = req.Longitude;
     visit.Notes = req.Notes;
     visit.PerfectStoreScore = req.PerfectStoreScore;
-
-    if (req.Answers != null)
-    {
-      foreach (var a in req.Answers)
-        visit.AddResponse(new SurveyResponse { QuestionId = a.QuestionId, TextValue = a.TextValue, NumericValue = a.NumericValue, BoolValue = a.BoolValue });
-    }
 
     var pdv = await db.PointsOfSale.FindAsync([visit.PointOfSaleId], ct);
     if (pdv != null) pdv.LastVisitAt = DateTimeOffset.UtcNow;

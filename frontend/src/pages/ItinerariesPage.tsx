@@ -1,10 +1,10 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   getItineraries, createItinerary, updateItinerary, deactivateItinerary, reactivateItinerary, previewItinerary,
-  getUsers, getPdvs, getSurveys,
+  getUsers, getPdvs,
   listItineraryTasks, createItineraryTask, updateItineraryTask, deleteItineraryTask,
   DAY_MASK_VALUES, DAY_LABELS_ES,
-  type Itinerary, type CreateItineraryPayload, type FieldUser, type Pdv, type Survey,
+  type Itinerary, type CreateItineraryPayload, type FieldUser, type Pdv,
   type ItineraryTask, type CreateItineraryTaskPayload, type VisitTaskType,
 } from '../lib/api'
 import { useState, useMemo, useEffect, useRef } from 'react'
@@ -196,11 +196,6 @@ export default function ItinerariesPage() {
     queryKey: ['pdvs'],
     queryFn: () => getPdvs().then(r => r.data),
   })
-  const { data: surveys = [] } = useQuery({
-    queryKey: ['surveys'],
-    queryFn: () => getSurveys().then(r => r.data),
-  })
-
   const createMut = useMutation({
     mutationFn: createItinerary,
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['itineraries'] }); setShowForm(false) },
@@ -254,7 +249,6 @@ export default function ItinerariesPage() {
             itinerary={editing}
             promoters={promoters}
             pdvs={pdvs}
-            surveys={surveys}
             onSubmit={payload => {
               if (editing) updateMut.mutate({ id: editing.id, data: payload })
               else createMut.mutate(payload)
@@ -380,7 +374,7 @@ export default function ItinerariesPage() {
             </div>
             <DetailRow label="Fecha inicio" value={selected.startDate} />
             {selected.endDate && <DetailRow label="Fecha fin" value={selected.endDate} />}
-            {selected.surveyName && <DetailRow label="Encuesta" value={selected.surveyName} />}
+
             <div>
               <p className="text-xs font-medium text-gray-400 uppercase tracking-wide">Estado</p>
               <span className={clsx('inline-flex items-center text-xs px-2.5 py-1 rounded-full font-medium mt-0.5',
@@ -462,19 +456,17 @@ interface ItineraryFormProps {
   itinerary: Itinerary | null
   promoters: FieldUser[]
   pdvs: Pdv[]
-  surveys: Survey[]
   onSubmit: (data: CreateItineraryPayload) => void
   onCancel: () => void
   loading: boolean
 }
 
-function ItineraryForm({ itinerary, promoters, pdvs, surveys, onSubmit, onCancel, loading }: ItineraryFormProps) {
+function ItineraryForm({ itinerary, promoters, pdvs, onSubmit, onCancel, loading }: ItineraryFormProps) {
   const today = new Date().toISOString().split('T')[0]
   const [form, setForm] = useState({
     name: itinerary?.name ?? '',
     userId: itinerary?.userId?.toString() ?? '',
     pointOfSaleId: itinerary?.pointOfSaleId?.toString() ?? '',
-    surveyId: itinerary?.surveyId?.toString() ?? '',
     daysOfWeekMask: itinerary?.daysOfWeekMask ?? 0,
     timeOfDay: itinerary?.timeOfDay ?? '',
     startDate: itinerary?.startDate ?? today,
@@ -508,7 +500,6 @@ function ItineraryForm({ itinerary, promoters, pdvs, surveys, onSubmit, onCancel
     onSubmit({
       userId: Number(form.userId),
       pointOfSaleId: Number(form.pointOfSaleId),
-      surveyId: form.surveyId ? Number(form.surveyId) : undefined,
       name: form.name,
       daysOfWeekMask: form.daysOfWeekMask,
       timeOfDay: form.timeOfDay || undefined,
@@ -548,15 +539,6 @@ function ItineraryForm({ itinerary, promoters, pdvs, surveys, onSubmit, onCancel
             className="w-full px-3 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
             <option value="">Seleccionar...</option>
             {pdvs.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
-          </select>
-        </div>
-
-        <div>
-          <label className="block text-xs font-medium text-gray-500 mb-1">Encuesta (opcional)</label>
-          <select value={form.surveyId} onChange={e => set('surveyId', e.target.value)}
-            className="w-full px-3 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
-            <option value="">Sin encuesta</option>
-            {surveys.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
           </select>
         </div>
 

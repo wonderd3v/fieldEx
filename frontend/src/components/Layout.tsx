@@ -2,8 +2,8 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { clearAuth, getUser } from '../lib/auth'
 import { ROLE_LABELS } from '../lib/api'
 import {
-  LayoutDashboard, Store, Users, Package, MapPin, ClipboardList,
-  Target, Bell, Settings, Zap, LogOut, ChevronDown, Activity, Radio, BarChart2, CalendarClock,
+  LayoutDashboard, Store, Users, Package, MapPin,
+  Settings, Zap, LogOut, ChevronDown, Activity, Radio, BarChart2, CalendarClock,
   ListChecks, Building2, ClipboardCheck, CheckSquare,
 } from 'lucide-react'
 import { clsx } from 'clsx'
@@ -22,9 +22,6 @@ const NAV = [
   { label: 'Catálogo de Tareas', icon: ClipboardCheck, to: '/task-catalog', roles: ['Director', 'Supervisor'] },
   { label: 'Tareas Ejecutadas', icon: CheckSquare, to: '/executed-tasks', roles: ['Director', 'Supervisor'] },
   { label: 'Tenants', icon: Building2, to: '/tenants', roles: ['Director'] },
-  { label: 'Encuestas', icon: ClipboardList, to: '/surveys' },
-  { label: 'Metas', icon: Target, to: '/goals' },
-  { label: 'Alertas', icon: Bell, to: '/alerts' },
 ]
 
 export default function Layout({ children }: { children: React.ReactNode }) {

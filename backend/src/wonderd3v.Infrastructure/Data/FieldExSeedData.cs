@@ -67,59 +67,31 @@ public static class FieldExSeedData
     };
     await db.Products.AddRangeAsync(products);
 
-    // ── Surveys ────────────────────────────────────────────────────────────────
-    var survey1 = new Survey { Id = 1, TenantId = 4, Name = "Visita Regular PDV", Description = "Formulario estándar de visita a punto de venta", IsActive = true, RequiresPhoto = true };
-    survey1.AddQuestion(new SurveyQuestion { Id = 1, SurveyId = 1, Text = "¿El producto está disponible en percha?", Type = QuestionType.YesNo, IsRequired = true, Order = 1 });
-    survey1.AddQuestion(new SurveyQuestion { Id = 2, SurveyId = 1, Text = "¿Cuántas unidades hay en percha?", Type = QuestionType.Number, IsRequired = true, Order = 2 });
-    survey1.AddQuestion(new SurveyQuestion { Id = 3, SurveyId = 1, Text = "¿El precio marcado es correcto?", Type = QuestionType.YesNo, IsRequired = true, Order = 3 });
-    survey1.AddQuestion(new SurveyQuestion { Id = 4, SurveyId = 1, Text = "Precio observado en tienda", Type = QuestionType.Price, IsRequired = false, Order = 4 });
-    survey1.AddQuestion(new SurveyQuestion { Id = 5, SurveyId = 1, Text = "¿Hay material POP en el punto de venta?", Type = QuestionType.YesNo, IsRequired = true, Order = 5 });
-    survey1.AddQuestion(new SurveyQuestion { Id = 6, SurveyId = 1, Text = "Foto de la percha", Type = QuestionType.Photo, IsRequired = true, Order = 6 });
-    survey1.AddQuestion(new SurveyQuestion { Id = 7, SurveyId = 1, Text = "Observaciones", Type = QuestionType.Text, IsRequired = false, Order = 7 });
-
-    var survey2 = new Survey { Id = 2, TenantId = 4, Name = "Auditoría Tienda Perfecta", Description = "Evaluación completa de ejecución en PDV", IsActive = true, RequiresPhoto = true };
-    survey2.AddQuestion(new SurveyQuestion { Id = 8, SurveyId = 2, Text = "¿El producto está en posición correcta del planograma?", Type = QuestionType.YesNo, IsRequired = true, Order = 1 });
-    survey2.AddQuestion(new SurveyQuestion { Id = 9, SurveyId = 2, Text = "% de frentes en percha vs meta", Type = QuestionType.Number, IsRequired = true, Order = 2 });
-    survey2.AddQuestion(new SurveyQuestion { Id = 10, SurveyId = 2, Text = "¿Hay ruptura de stock?", Type = QuestionType.YesNo, IsRequired = true, Order = 3 });
-    survey2.AddQuestion(new SurveyQuestion { Id = 11, SurveyId = 2, Text = "Nivel de cumplimiento general", Type = QuestionType.Rating, IsRequired = true, Order = 4 });
-    survey2.AddQuestion(new SurveyQuestion { Id = 12, SurveyId = 2, Text = "Foto evidencia", Type = QuestionType.Photo, IsRequired = true, Order = 5 });
-
-    await db.Surveys.AddRangeAsync(survey1, survey2);
-
     // ── Visits ─────────────────────────────────────────────────────────────────
     var today = DateOnly.FromDateTime(DateTime.Today);
     var visits = new List<Visit>
     {
-      new() { Id = 1, TenantId = 4, UserId = 3, PointOfSaleId = 1, SurveyId = 1, PlannedDate = today, Status = VisitStatus.Completed, CheckInAt = DateTimeOffset.UtcNow.AddHours(-3), CheckOutAt = DateTimeOffset.UtcNow.AddHours(-2), PerfectStoreScore = 85 },
-      new() { Id = 2, TenantId = 4, UserId = 3, PointOfSaleId = 2, SurveyId = 1, PlannedDate = today, Status = VisitStatus.Completed, CheckInAt = DateTimeOffset.UtcNow.AddHours(-1), CheckOutAt = DateTimeOffset.UtcNow.AddMinutes(-30), PerfectStoreScore = 72 },
-      new() { Id = 3, TenantId = 4, UserId = 5, PointOfSaleId = 5, SurveyId = 2, PlannedDate = today, Status = VisitStatus.InProgress, CheckInAt = DateTimeOffset.UtcNow.AddMinutes(-45) },
-      new() { Id = 4, TenantId = 4, UserId = 4, PointOfSaleId = 3, SurveyId = 1, PlannedDate = today, Status = VisitStatus.Scheduled },
-      new() { Id = 5, TenantId = 4, UserId = 4, PointOfSaleId = 10, SurveyId = 1, PlannedDate = today, Status = VisitStatus.Scheduled },
-      new() { Id = 6, TenantId = 4, UserId = 6, PointOfSaleId = 6, SurveyId = 1, PlannedDate = today, Status = VisitStatus.Missed, JustificationReason = "PDV cerrado" },
-      new() { Id = 7, TenantId = 4, UserId = 7, PointOfSaleId = 7, SurveyId = 1, PlannedDate = today, Status = VisitStatus.Scheduled },
-      new() { Id = 8, TenantId = 4, UserId = 7, PointOfSaleId = 8, SurveyId = 1, PlannedDate = today, Status = VisitStatus.Completed, CheckInAt = DateTimeOffset.UtcNow.AddHours(-2), CheckOutAt = DateTimeOffset.UtcNow.AddHours(-1), PerfectStoreScore = 90 },
+      new() { Id = 1, TenantId = 4, UserId = 3, PointOfSaleId = 1, PlannedDate = today, Status = VisitStatus.Completed, CheckInAt = DateTimeOffset.UtcNow.AddHours(-3), CheckOutAt = DateTimeOffset.UtcNow.AddHours(-2), PerfectStoreScore = 85 },
+      new() { Id = 2, TenantId = 4, UserId = 3, PointOfSaleId = 2, PlannedDate = today, Status = VisitStatus.Completed, CheckInAt = DateTimeOffset.UtcNow.AddHours(-1), CheckOutAt = DateTimeOffset.UtcNow.AddMinutes(-30), PerfectStoreScore = 72 },
+      new() { Id = 3, TenantId = 4, UserId = 5, PointOfSaleId = 5, PlannedDate = today, Status = VisitStatus.InProgress, CheckInAt = DateTimeOffset.UtcNow.AddMinutes(-45) },
+      new() { Id = 4, TenantId = 4, UserId = 4, PointOfSaleId = 3, PlannedDate = today, Status = VisitStatus.Scheduled },
+      new() { Id = 5, TenantId = 4, UserId = 4, PointOfSaleId = 10, PlannedDate = today, Status = VisitStatus.Scheduled },
+      new() { Id = 6, TenantId = 4, UserId = 6, PointOfSaleId = 6, PlannedDate = today, Status = VisitStatus.Missed, JustificationReason = "PDV cerrado" },
+      new() { Id = 7, TenantId = 4, UserId = 7, PointOfSaleId = 7, PlannedDate = today, Status = VisitStatus.Scheduled },
+      new() { Id = 8, TenantId = 4, UserId = 7, PointOfSaleId = 8, PlannedDate = today, Status = VisitStatus.Completed, CheckInAt = DateTimeOffset.UtcNow.AddHours(-2), CheckOutAt = DateTimeOffset.UtcNow.AddHours(-1), PerfectStoreScore = 90 },
       // Yesterday visits
-      new() { Id = 9, TenantId = 4, UserId = 3, PointOfSaleId = 4, SurveyId = 1, PlannedDate = today.AddDays(-1), Status = VisitStatus.Completed, CheckInAt = DateTimeOffset.UtcNow.AddDays(-1).AddHours(-4), CheckOutAt = DateTimeOffset.UtcNow.AddDays(-1).AddHours(-3), PerfectStoreScore = 78 },
-      new() { Id = 10, TenantId = 4, UserId = 5, PointOfSaleId = 9, SurveyId = 1, PlannedDate = today.AddDays(-1), Status = VisitStatus.Completed, CheckInAt = DateTimeOffset.UtcNow.AddDays(-1).AddHours(-2), CheckOutAt = DateTimeOffset.UtcNow.AddDays(-1).AddHours(-1), PerfectStoreScore = 65 },
+      new() { Id = 9, TenantId = 4, UserId = 3, PointOfSaleId = 4, PlannedDate = today.AddDays(-1), Status = VisitStatus.Completed, CheckInAt = DateTimeOffset.UtcNow.AddDays(-1).AddHours(-4), CheckOutAt = DateTimeOffset.UtcNow.AddDays(-1).AddHours(-3), PerfectStoreScore = 78 },
+      new() { Id = 10, TenantId = 4, UserId = 5, PointOfSaleId = 9, PlannedDate = today.AddDays(-1), Status = VisitStatus.Completed, CheckInAt = DateTimeOffset.UtcNow.AddDays(-1).AddHours(-2), CheckOutAt = DateTimeOffset.UtcNow.AddDays(-1).AddHours(-1), PerfectStoreScore = 65 },
     };
     await db.Visits.AddRangeAsync(visits);
-
-    // ── Goals ──────────────────────────────────────────────────────────────────
-    var goals = new List<Goal>
-    {
-      new() { Id = 1, TenantId = 4, Name = "Cobertura de Visitas Mensual", Type = GoalType.VisitCoverage, Period = GoalPeriod.Monthly, TargetValue = 100, CurrentValue = 68, StartDate = new DateOnly(today.Year, today.Month, 1), EndDate = new DateOnly(today.Year, today.Month, DateTime.DaysInMonth(today.Year, today.Month)), IsActive = true },
-      new() { Id = 2, TenantId = 4, Name = "Tienda Perfecta Score", Type = GoalType.PerfectStore, Period = GoalPeriod.Monthly, TargetValue = 90, CurrentValue = 78, StartDate = new DateOnly(today.Year, today.Month, 1), EndDate = new DateOnly(today.Year, today.Month, DateTime.DaysInMonth(today.Year, today.Month)), IsActive = true },
-      new() { Id = 3, TenantId = 4, Name = "Presencia de Producto", Type = GoalType.ProductPresence, Period = GoalPeriod.Monthly, TargetValue = 95, CurrentValue = 82, StartDate = new DateOnly(today.Year, today.Month, 1), EndDate = new DateOnly(today.Year, today.Month, DateTime.DaysInMonth(today.Year, today.Month)), IsActive = true },
-    };
-    await db.Goals.AddRangeAsync(goals);
 
     // ── Itineraries ────────────────────────────────────────────────────────────
     var itineraries = new List<VisitItinerary>
     {
-      new() { Id = 1, TenantId = 4, UserId = 3, PointOfSaleId = 1, SurveyId = 1, Name = "Ana - La Sirena (Lun/Mié/Vie)", DaysOfWeekMask = DayMask.Mon | DayMask.Wed | DayMask.Fri, TimeOfDay = new TimeOnly(9, 0), StartDate = today, IsActive = true },
-      new() { Id = 2, TenantId = 4, UserId = 3, PointOfSaleId = 2, SurveyId = 1, Name = "Ana - Jumbo Acropolis (Mar/Jue)", DaysOfWeekMask = DayMask.Tue | DayMask.Thu, TimeOfDay = new TimeOnly(11, 0), StartDate = today, IsActive = true },
-      new() { Id = 3, TenantId = 4, UserId = 4, PointOfSaleId = 3, SurveyId = 1, Name = "Luis - Nacional Bella Vista (Lun/Jue)", DaysOfWeekMask = DayMask.Mon | DayMask.Thu, TimeOfDay = new TimeOnly(10, 0), StartDate = today, IsActive = true },
-      new() { Id = 4, TenantId = 4, UserId = 5, PointOfSaleId = 5, SurveyId = 2, Name = "María - Bravo Piantini (Lun-Vie)", DaysOfWeekMask = DayMask.Weekdays, TimeOfDay = new TimeOnly(8, 30), StartDate = today, IsActive = true },
+      new() { Id = 1, TenantId = 4, UserId = 3, PointOfSaleId = 1, Name = "Ana - La Sirena (Lun/Mié/Vie)", DaysOfWeekMask = DayMask.Mon | DayMask.Wed | DayMask.Fri, TimeOfDay = new TimeOnly(9, 0), StartDate = today, IsActive = true },
+      new() { Id = 2, TenantId = 4, UserId = 3, PointOfSaleId = 2, Name = "Ana - Jumbo Acropolis (Mar/Jue)", DaysOfWeekMask = DayMask.Tue | DayMask.Thu, TimeOfDay = new TimeOnly(11, 0), StartDate = today, IsActive = true },
+      new() { Id = 3, TenantId = 4, UserId = 4, PointOfSaleId = 3, Name = "Luis - Nacional Bella Vista (Lun/Jue)", DaysOfWeekMask = DayMask.Mon | DayMask.Thu, TimeOfDay = new TimeOnly(10, 0), StartDate = today, IsActive = true },
+      new() { Id = 4, TenantId = 4, UserId = 5, PointOfSaleId = 5, Name = "María - Bravo Piantini (Lun-Vie)", DaysOfWeekMask = DayMask.Weekdays, TimeOfDay = new TimeOnly(8, 30), StartDate = today, IsActive = true },
     };
     await db.VisitItineraries.AddRangeAsync(itineraries);
 
@@ -139,10 +111,7 @@ public static class FieldExSeedData
     await db.Database.ExecuteSqlRawAsync("SELECT setval(pg_get_serial_sequence('\"FieldUsers\"', 'Id'), COALESCE(MAX(\"Id\"), 1)) FROM \"FieldUsers\"");
     await db.Database.ExecuteSqlRawAsync("SELECT setval(pg_get_serial_sequence('\"PointsOfSale\"', 'Id'), COALESCE(MAX(\"Id\"), 1)) FROM \"PointsOfSale\"");
     await db.Database.ExecuteSqlRawAsync("SELECT setval(pg_get_serial_sequence('\"Products\"', 'Id'), COALESCE(MAX(\"Id\"), 1)) FROM \"Products\"");
-    await db.Database.ExecuteSqlRawAsync("SELECT setval(pg_get_serial_sequence('\"Surveys\"', 'Id'), COALESCE(MAX(\"Id\"), 1)) FROM \"Surveys\"");
-    await db.Database.ExecuteSqlRawAsync("SELECT setval(pg_get_serial_sequence('\"SurveyQuestions\"', 'Id'), COALESCE(MAX(\"Id\"), 1)) FROM \"SurveyQuestions\"");
     await db.Database.ExecuteSqlRawAsync("SELECT setval(pg_get_serial_sequence('\"Visits\"', 'Id'), COALESCE(MAX(\"Id\"), 1)) FROM \"Visits\"");
-    await db.Database.ExecuteSqlRawAsync("SELECT setval(pg_get_serial_sequence('\"Goals\"', 'Id'), COALESCE(MAX(\"Id\"), 1)) FROM \"Goals\"");
     await db.Database.ExecuteSqlRawAsync("SELECT setval(pg_get_serial_sequence('\"VisitItineraries\"', 'Id'), COALESCE(MAX(\"Id\"), 1)) FROM \"VisitItineraries\"");
     await db.Database.ExecuteSqlRawAsync("SELECT setval(pg_get_serial_sequence('\"ItineraryTasks\"', 'Id'), COALESCE(MAX(\"Id\"), 1)) FROM \"ItineraryTasks\"");
   }

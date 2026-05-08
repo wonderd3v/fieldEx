@@ -43,54 +43,6 @@ namespace wonderd3v.Infrastructure.Data.Migrations
                     b.ToTable("Contributors");
                 });
 
-            modelBuilder.Entity("wonderd3v.Core.FieldExAggregate.Goal", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<decimal>("CurrentValue")
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<DateOnly>("EndDate")
-                        .HasColumnType("date");
-
-                    b.Property<bool>("IsActive")
-                        .HasColumnType("boolean");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)");
-
-                    b.Property<int>("Period")
-                        .HasColumnType("integer");
-
-                    b.Property<DateOnly>("StartDate")
-                        .HasColumnType("date");
-
-                    b.Property<decimal>("TargetValue")
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<int>("TenantId")
-                        .HasColumnType("integer");
-
-                    b.Property<int>("Type")
-                        .HasColumnType("integer");
-
-                    b.Property<int?>("UserId")
-                        .HasColumnType("integer");
-
-                    b.HasKey("Id");
-
-                    b.ToTable("Goals");
-                });
-
             modelBuilder.Entity("wonderd3v.Core.FieldExAggregate.ItineraryTask", b =>
                 {
                     b.Property<int>("Id")
@@ -247,109 +199,6 @@ namespace wonderd3v.Infrastructure.Data.Migrations
                     b.HasIndex("TenantId");
 
                     b.ToTable("Products");
-                });
-
-            modelBuilder.Entity("wonderd3v.Core.FieldExAggregate.Survey", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("Description")
-                        .HasColumnType("text");
-
-                    b.Property<bool>("IsActive")
-                        .HasColumnType("boolean");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(300)
-                        .HasColumnType("character varying(300)");
-
-                    b.Property<bool>("RequiresPhoto")
-                        .HasColumnType("boolean");
-
-                    b.Property<int>("TenantId")
-                        .HasColumnType("integer");
-
-                    b.HasKey("Id");
-
-                    b.ToTable("Surveys");
-                });
-
-            modelBuilder.Entity("wonderd3v.Core.FieldExAggregate.SurveyQuestion", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<bool>("IsRequired")
-                        .HasColumnType("boolean");
-
-                    b.Property<string>("Options")
-                        .HasColumnType("text");
-
-                    b.Property<int>("Order")
-                        .HasColumnType("integer");
-
-                    b.Property<int>("SurveyId")
-                        .HasColumnType("integer");
-
-                    b.Property<string>("Text")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<int>("Type")
-                        .HasColumnType("integer");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("SurveyId");
-
-                    b.ToTable("SurveyQuestions");
-                });
-
-            modelBuilder.Entity("wonderd3v.Core.FieldExAggregate.SurveyResponse", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<DateTimeOffset>("AnsweredAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<bool?>("BoolValue")
-                        .HasColumnType("boolean");
-
-                    b.Property<decimal?>("NumericValue")
-                        .HasColumnType("numeric");
-
-                    b.Property<string>("PhotoUrl")
-                        .HasColumnType("text");
-
-                    b.Property<int>("QuestionId")
-                        .HasColumnType("integer");
-
-                    b.Property<string>("TextValue")
-                        .HasColumnType("text");
-
-                    b.Property<int>("VisitId")
-                        .HasColumnType("integer");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("VisitId");
-
-                    b.ToTable("SurveyResponses");
                 });
 
             modelBuilder.Entity("wonderd3v.Core.FieldExAggregate.TaskPhoto", b =>
@@ -590,9 +439,6 @@ namespace wonderd3v.Infrastructure.Data.Migrations
                     b.Property<int>("Status")
                         .HasColumnType("integer");
 
-                    b.Property<int?>("SurveyId")
-                        .HasColumnType("integer");
-
                     b.Property<int>("TenantId")
                         .HasColumnType("integer");
 
@@ -643,9 +489,6 @@ namespace wonderd3v.Infrastructure.Data.Migrations
                     b.Property<DateOnly>("StartDate")
                         .HasColumnType("date");
 
-                    b.Property<int?>("SurveyId")
-                        .HasColumnType("integer");
-
                     b.Property<int>("TenantId")
                         .HasColumnType("integer");
 
@@ -661,8 +504,6 @@ namespace wonderd3v.Infrastructure.Data.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("PointOfSaleId");
-
-                    b.HasIndex("SurveyId");
 
                     b.HasIndex("UserId");
 
@@ -814,26 +655,6 @@ namespace wonderd3v.Infrastructure.Data.Migrations
                     b.Navigation("Tenant");
                 });
 
-            modelBuilder.Entity("wonderd3v.Core.FieldExAggregate.SurveyQuestion", b =>
-                {
-                    b.HasOne("wonderd3v.Core.FieldExAggregate.Survey", "Survey")
-                        .WithMany("Questions")
-                        .HasForeignKey("SurveyId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Survey");
-                });
-
-            modelBuilder.Entity("wonderd3v.Core.FieldExAggregate.SurveyResponse", b =>
-                {
-                    b.HasOne("wonderd3v.Core.FieldExAggregate.Visit", null)
-                        .WithMany("Responses")
-                        .HasForeignKey("VisitId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-                });
-
             modelBuilder.Entity("wonderd3v.Core.FieldExAggregate.TaskPhoto", b =>
                 {
                     b.HasOne("wonderd3v.Core.FieldExAggregate.User", "UploadedBy")
@@ -922,11 +743,6 @@ namespace wonderd3v.Infrastructure.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("wonderd3v.Core.FieldExAggregate.Survey", "Survey")
-                        .WithMany()
-                        .HasForeignKey("SurveyId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
                     b.HasOne("wonderd3v.Core.FieldExAggregate.User", "User")
                         .WithMany()
                         .HasForeignKey("UserId")
@@ -934,8 +750,6 @@ namespace wonderd3v.Infrastructure.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("PointOfSale");
-
-                    b.Navigation("Survey");
 
                     b.Navigation("User");
                 });
@@ -965,11 +779,6 @@ namespace wonderd3v.Infrastructure.Data.Migrations
                     b.Navigation("Visit");
                 });
 
-            modelBuilder.Entity("wonderd3v.Core.FieldExAggregate.Survey", b =>
-                {
-                    b.Navigation("Questions");
-                });
-
             modelBuilder.Entity("wonderd3v.Core.FieldExAggregate.Tenant", b =>
                 {
                     b.Navigation("PointsOfSale");
@@ -979,8 +788,6 @@ namespace wonderd3v.Infrastructure.Data.Migrations
 
             modelBuilder.Entity("wonderd3v.Core.FieldExAggregate.Visit", b =>
                 {
-                    b.Navigation("Responses");
-
                     b.Navigation("Tasks");
                 });
 
