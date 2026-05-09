@@ -30,7 +30,7 @@ public class R2PhotoStorageTests
         Assert.StartsWith("visits/1/", path);
         Assert.EndsWith(".jpg", path);
         await _s3.Received(1).PutObjectAsync(
-            Arg.Is<PutObjectRequest>(r => r.Key == path && r.BucketName == Bucket),
+            Arg.Is<PutObjectRequest>((PutObjectRequest r) => r.Key == path && r.BucketName == Bucket && r.DisablePayloadSigning == true),
             Arg.Any<CancellationToken>());
     }
 

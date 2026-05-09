@@ -35,7 +35,7 @@ public class R2PhotoStorage(IAmazonS3 s3, string bucketName) : IPhotoStorage
         }
         catch (AmazonS3Exception ex) when (ex.ErrorCode == "NoSuchKey")
         {
-            throw new FileNotFoundException($"Photo not found in R2: {relativePath}", ex);
+            throw new FileNotFoundException($"Photo not found in R2: {relativePath}", relativePath, ex);
         }
     }
 
