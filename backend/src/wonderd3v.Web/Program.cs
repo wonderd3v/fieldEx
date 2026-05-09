@@ -84,6 +84,14 @@ builder.Services.Configure<R2Options>(builder.Configuration.GetSection("R2"));
 builder.Services.AddSingleton<IAmazonS3>(sp =>
 {
     var opts = sp.GetRequiredService<IOptions<R2Options>>().Value;
+
+    if (string.IsNullOrWhiteSpace(opts.AccountId) ||
+        string.IsNullOrWhiteSpace(opts.AccessKeyId) ||
+        string.IsNullOrWhiteSpace(opts.SecretAccessKey) ||
+        string.IsNullOrWhiteSpace(opts.BucketName))
+        throw new InvalidOperationException(
+            "R2 storage is not configured. Set R2__AccountId, R2__AccessKeyId, R2__SecretAccessKey, and R2__BucketName.");
+
     return new AmazonS3Client(
         opts.AccessKeyId,
         opts.SecretAccessKey,

@@ -29,13 +29,23 @@ public class DownloadPhotoEndpoint(AppDbContext db, IPhotoStorage photoStorage) 
 
     if (photo is null) { await SendForbiddenAsync(ct); return; }
 
-    var stream = await photoStorage.OpenReadAsync(relativePath, ct);
+    Stream stream;
+    try
+    {
+        stream = await photoStorage.OpenReadAsync(relativePath, ct);
+    }
+    catch (FileNotFoundException)
+    {
+        await SendNotFoundAsync(ct);
+        return;
+    }
+
     var ext = Path.GetExtension(relativePath).ToLowerInvariant();
     var contentType = ext switch
     {
-      ".png" => "image/png",
-      ".webp" => "image/webp",
-      _ => "image/jpeg"
+        ".png" => "image/png",
+        ".webp" => "image/webp",
+        _ => "image/jpeg"
     };
     await SendStreamAsync(stream, contentType: contentType, cancellation: ct);
   }
