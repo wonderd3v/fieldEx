@@ -1,7 +1,10 @@
 using System.Text;
+using Amazon.S3;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using wonderd3v.Core.Interfaces;
+using wonderd3v.Infrastructure.Storage;
 using wonderd3v.Web.Configurations;
 using wonderd3v.Web.FieldEx;
 
@@ -76,9 +79,27 @@ builder.Services.AddCors(options =>
           .AllowCredentials());
 });
 
-var uploadsRoot = Path.Combine(builder.Environment.ContentRootPath, "uploads");
-builder.Services.AddSingleton<wonderd3v.Infrastructure.Storage.IPhotoStorage>(
-  _ => new wonderd3v.Infrastructure.Storage.LocalPhotoStorage(uploadsRoot));
+builder.Services.Configure<R2Options>(builder.Configuration.GetSection("R2"));
+
+builder.Services.AddSingleton<IAmazonS3>(sp =>
+{
+    var opts = sp.GetRequiredService<IOptions<R2Options>>().Value;
+    return new AmazonS3Client(
+        opts.AccessKeyId,
+        opts.SecretAccessKey,
+        new AmazonS3Config
+        {
+            ServiceURL = $"https://{opts.AccountId}.r2.cloudflarestorage.com",
+            ForcePathStyle = true,
+            AuthenticationRegion = "auto"
+        });
+});
+
+builder.Services.AddSingleton<IPhotoStorage>(sp =>
+{
+    var opts = sp.GetRequiredService<IOptions<R2Options>>().Value;
+    return new R2PhotoStorage(sp.GetRequiredService<IAmazonS3>(), opts.BucketName);
+});
 
 builder.Services.AddScoped<wonderd3v.Web.FieldEx.Itineraries.IItineraryMaterializer,
                              wonderd3v.Web.FieldEx.Itineraries.ItineraryMaterializer>();
