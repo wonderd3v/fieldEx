@@ -49,6 +49,13 @@ public class CreateTenantEndpoint(AppDbContext db) : Endpoint<CreateTenantReques
 
   public override async Task HandleAsync(CreateTenantRequest req, CancellationToken ct)
   {
+    if (await db.Tenants.IgnoreQueryFilters().AnyAsync(t => t.Slug == req.Slug, ct))
+    {
+      AddError(r => r.Slug, "Ya existe un tenant con ese slug.");
+      await SendErrorsAsync(409, ct);
+      return;
+    }
+
     var tenant = new Tenant
     {
       Name = req.Name,
@@ -91,6 +98,15 @@ public class UpdateTenantEndpoint(AppDbContext db) : Endpoint<UpdateTenantReques
     var id = Route<int>("id");
     var tenant = await db.Tenants.IgnoreQueryFilters().FirstOrDefaultAsync(t => t.Id == id, ct);
     if (tenant == null) { await SendNotFoundAsync(ct); return; }
+
+    var slugConflict = await db.Tenants.IgnoreQueryFilters()
+      .AnyAsync(t => t.Slug == req.Slug && t.Id != id, ct);
+    if (slugConflict)
+    {
+      AddError(r => r.Slug, "Ya existe un tenant con ese slug.");
+      await SendErrorsAsync(409, ct);
+      return;
+    }
 
     tenant.Name = req.Name;
     tenant.Slug = req.Slug;

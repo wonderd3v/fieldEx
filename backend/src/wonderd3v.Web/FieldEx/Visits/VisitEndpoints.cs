@@ -179,7 +179,8 @@ public class CancelVisitEndpoint(AppDbContext db) : EndpointWithoutRequest
 
 public record PendingReviewVisitDto(
   int Id, int UserId, string UserName, int PointOfSaleId, string PdvName,
-  string PlannedDate, string VisitStatus, int TasksAwaitingReview, int TasksTotal);
+  string PlannedDate, string VisitStatus, int TasksAwaitingReview, int TasksTotal,
+  bool? CheckInGeoWarning, double? CheckInDistanceMeters);
 
 public class GetPendingReviewVisitsEndpoint(AppDbContext db) : EndpointWithoutRequest<List<PendingReviewVisitDto>>
 {
@@ -206,7 +207,8 @@ public class GetPendingReviewVisitsEndpoint(AppDbContext db) : EndpointWithoutRe
       v.Id, v.UserId, v.User?.Name ?? "", v.PointOfSaleId, v.PointOfSale?.Name ?? "",
       v.PlannedDate.ToString("yyyy-MM-dd"), v.Status.ToString(),
       v.Tasks.Count(t => t.Status == VisitTaskStatus.Completed),
-      v.Tasks.Count
+      v.Tasks.Count,
+      v.CheckInGeoWarning, v.CheckInDistanceMeters
     )).ToList();
 
     await SendOkAsync(result, ct);
@@ -245,12 +247,7 @@ public class CheckInEndpoint(AppDbContext db, IHubContext<FieldMonitorHub> hub) 
       var maxDist = tenant?.Settings.MaxCheckInDistanceMeters ?? 200;
       var dist = GeoUtils.HaversineMeters(req.Latitude, req.Longitude, pdv.Latitude.Value, pdv.Longitude.Value);
       visit.CheckInDistanceMeters = dist;
-      if (role == nameof(UserRole.Promoter) && dist > maxDist)
-      {
-        await SendStringAsync($"{{\"message\":\"Estás a {dist:F0}m del PDV. Máximo permitido: {maxDist}m.\"}}", 422, "application/json");
-        return;
-      }
-      if (role != nameof(UserRole.Promoter) && dist > maxDist)
+      if (dist > maxDist)
         visit.CheckInGeoWarning = true;
     }
 

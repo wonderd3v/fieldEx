@@ -95,8 +95,6 @@ public class ExecutedTasksEndpoint(AppDbContext db) : Endpoint<ExecutedTasksRequ
             .Take(500)
             .ToListAsync(ct);
 
-        var baseUrl = $"{HttpContext.Request.Scheme}://{HttpContext.Request.Host}";
-
         var result = tasks.Select(t => new ExecutedTaskDto(
             t.Id,
             t.Title,
@@ -111,7 +109,7 @@ public class ExecutedTasksEndpoint(AppDbContext db) : Endpoint<ExecutedTasksRequ
             t.CompletedNumericValue?.ToString(),
             t.CompletedTextValue,
             t.CompletedBool.HasValue ? (t.CompletedBool.Value ? "Sí" : "No") : null,
-            t.Photos.Select(p => $"{baseUrl}/api/fieldex/uploads/{p.FilePath}").ToList()
+            t.Photos.Select(p => $"/api/fieldex/uploads/{p.FilePath}").ToList()
         )).ToList();
 
         await SendOkAsync(result, ct);

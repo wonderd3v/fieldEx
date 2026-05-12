@@ -41,14 +41,14 @@ file static class TaskMapper
     new(t.Id, t.ItineraryId, t.Order, t.Type.ToString(), t.Title,
         t.Description, t.IsRequired, t.MinPhotos, t.NumericUnit);
 
-  internal static VisitTaskDto ToDto(VisitTask t, string baseUrl) =>
+  internal static VisitTaskDto ToDto(VisitTask t) =>
     new(t.Id, t.VisitId, t.SourceTaskId, t.Order, t.Type.ToString(), t.Title,
         t.Description, t.IsRequired, t.MinPhotos, t.NumericUnit,
         t.Status.ToString(), t.CompletedNumericValue, t.CompletedTextValue,
         t.CompletedBool, t.CompletedAt?.ToString("O"), t.ReviewedById,
         t.ReviewedAt?.ToString("O"), t.ReviewComment,
         t.Photos.Select(p => new TaskPhotoDto(
-          p.Id, p.VisitTaskId, $"{baseUrl}/api/fieldex/uploads/{p.FilePath}",
+          p.Id, p.VisitTaskId, $"/api/fieldex/uploads/{p.FilePath}",
           p.UploadedAt.ToString("O"), p.UploadedById)).ToList(),
         t.IsSystemTask);
 }
@@ -220,8 +220,7 @@ public class ListVisitTasksEndpoint(AppDbContext db) : EndpointWithoutRequest<Li
       .OrderBy(t => t.Order)
       .ToListAsync(ct);
 
-    var baseUrl = $"{HttpContext.Request.Scheme}://{HttpContext.Request.Host}";
-    await SendOkAsync(tasks.Select(t => TaskMapper.ToDto(t, baseUrl)).ToList(), ct);
+    await SendOkAsync(tasks.Select(TaskMapper.ToDto).ToList(), ct);
   }
 }
 
@@ -275,8 +274,7 @@ public class CompleteVisitTaskEndpoint(AppDbContext db) : Endpoint<CompleteVisit
     task.ReviewComment = null;
     await db.SaveChangesAsync(ct);
 
-    var baseUrl = $"{HttpContext.Request.Scheme}://{HttpContext.Request.Host}";
-    await SendOkAsync(TaskMapper.ToDto(task, baseUrl), ct);
+    await SendOkAsync(TaskMapper.ToDto(task), ct);
   }
 }
 
@@ -341,10 +339,9 @@ public class UploadTaskPhotoEndpoint(AppDbContext db, IPhotoStorage photoStorage
     db.TaskPhotos.Add(photo);
     await db.SaveChangesAsync(ct);
 
-    var baseUrl = $"{HttpContext.Request.Scheme}://{HttpContext.Request.Host}";
     await SendAsync(
       new TaskPhotoDto(photo.Id, photo.VisitTaskId,
-        $"{baseUrl}/api/fieldex/uploads/{photo.FilePath}",
+        $"/api/fieldex/uploads/{photo.FilePath}",
         photo.UploadedAt.ToString("O"), photo.UploadedById), 201, ct);
   }
 }
@@ -416,8 +413,7 @@ public class ApproveVisitTaskEndpoint(AppDbContext db) : Endpoint<ApproveVisitTa
     task.ReviewComment = req.Comment;
     await db.SaveChangesAsync(ct);
 
-    var baseUrl = $"{HttpContext.Request.Scheme}://{HttpContext.Request.Host}";
-    await SendOkAsync(TaskMapper.ToDto(task, baseUrl), ct);
+    await SendOkAsync(TaskMapper.ToDto(task), ct);
   }
 }
 
@@ -454,7 +450,6 @@ public class RejectVisitTaskEndpoint(AppDbContext db) : Endpoint<RejectVisitTask
     task.ReviewComment = req.Comment;
     await db.SaveChangesAsync(ct);
 
-    var baseUrl = $"{HttpContext.Request.Scheme}://{HttpContext.Request.Host}";
-    await SendOkAsync(TaskMapper.ToDto(task, baseUrl), ct);
+    await SendOkAsync(TaskMapper.ToDto(task), ct);
   }
 }

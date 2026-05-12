@@ -36,17 +36,18 @@ public class LoginEndpoint(AppDbContext db, IConfiguration config) : Endpoint<Lo
     await SendOkAsync(new LoginResponse(token, user.Id, user.Username, user.Name, user.Role.ToString()), ct);
   }
 
-  public static string GenerateToken(User user, IConfiguration config)
+  public static string GenerateToken(User user, IConfiguration config, int? overrideTenantId = null)
   {
     var jwtKey = config["Jwt:Key"]
       ?? throw new InvalidOperationException("Jwt:Key is not configured.");
     var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey));
     var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
+    var effectiveTenantId = overrideTenantId ?? user.TenantId;
     var claims = new[]
     {
       new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
       new Claim(ClaimTypes.Name, user.Username),
-      new Claim("tenantId", user.TenantId.ToString()),
+      new Claim("tenantId", effectiveTenantId.ToString()),
       new Claim(ClaimTypes.Role, user.Role.ToString()),
       new Claim("name", user.Name),
     };

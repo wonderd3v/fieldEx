@@ -48,21 +48,6 @@ services:
     depends_on:
       - api
 
-  mobile:
-    build:
-      context: ./mobile
-      dockerfile: Dockerfile.dev
-    container_name: fieldex-mobile
-    ports:
-      - "8081:8081"
-    environment:
-      EXPO_NO_TELEMETRY: "1"
-      CHOKIDAR_USEPOLLING: "true"
-    volumes:
-      - ./mobile:/app
-      - /app/node_modules
-    depends_on:
-      - api
 
 volumes:
   pgdata:

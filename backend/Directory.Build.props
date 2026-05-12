@@ -9,4 +9,8 @@
   <PropertyGroup>
     <NoWarn>1591</NoWarn> <!-- Remove this to turn on warnings for missing XML Comments -->
   </PropertyGroup>
+  <ItemGroup>
+    <!-- Suppress until OpenTelemetry.Exporter.OpenTelemetryProtocol ships a patched release beyond 1.12.0 -->
+    <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-4625-4j76-fww9" />
+  </ItemGroup>
 </Project>
