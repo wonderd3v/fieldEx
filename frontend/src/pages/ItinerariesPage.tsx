@@ -1,11 +1,11 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   getItineraries, createItinerary, updateItinerary, deactivateItinerary, reactivateItinerary, previewItinerary,
-  getUsers, getPdvs,
+  getUsers, getPdvs, getTaskTemplates,
   listItineraryTasks, createItineraryTask, updateItineraryTask, deleteItineraryTask,
   DAY_MASK_VALUES, DAY_LABELS_ES,
   type Itinerary, type CreateItineraryPayload, type FieldUser, type Pdv,
-  type ItineraryTask, type CreateItineraryTaskPayload, type VisitTaskType,
+  type ItineraryTask, type CreateItineraryTaskPayload, type VisitTaskType, type TaskTemplate,
 } from '../lib/api'
 import { useState, useMemo, useEffect, useRef } from 'react'
 import { Search, Plus, Calendar, Pencil, X, ChevronDown, ArrowRight } from 'lucide-react'
@@ -196,6 +196,11 @@ export default function ItinerariesPage() {
     queryKey: ['pdvs'],
     queryFn: () => getPdvs().then(r => r.data),
   })
+  const { data: taskTemplates = [] } = useQuery({
+    queryKey: ['task-templates'],
+    queryFn: () => getTaskTemplates().then(r => r.data),
+    enabled: canManage,
+  })
   const createMut = useMutation({
     mutationFn: createItinerary,
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['itineraries'] }); setShowForm(false) },
@@ -249,6 +254,7 @@ export default function ItinerariesPage() {
             itinerary={editing}
             promoters={promoters}
             pdvs={pdvs}
+            taskTemplates={taskTemplates}
             onSubmit={payload => {
               if (editing) updateMut.mutate({ id: editing.id, data: payload })
               else createMut.mutate(payload)
@@ -456,12 +462,13 @@ interface ItineraryFormProps {
   itinerary: Itinerary | null
   promoters: FieldUser[]
   pdvs: Pdv[]
+  taskTemplates: TaskTemplate[]
   onSubmit: (data: CreateItineraryPayload) => void
   onCancel: () => void
   loading: boolean
 }
 
-function ItineraryForm({ itinerary, promoters, pdvs, onSubmit, onCancel, loading }: ItineraryFormProps) {
+function ItineraryForm({ itinerary, promoters, pdvs, taskTemplates, onSubmit, onCancel, loading }: ItineraryFormProps) {
   const today = new Date().toISOString().split('T')[0]
   const [form, setForm] = useState({
     name: itinerary?.name ?? '',
@@ -472,6 +479,7 @@ function ItineraryForm({ itinerary, promoters, pdvs, onSubmit, onCancel, loading
     startDate: itinerary?.startDate ?? today,
     endDate: itinerary?.endDate ?? '',
   })
+  const [selectedTemplateIds, setSelectedTemplateIds] = useState<number[]>([])
   const [preview, setPreview] = useState<string[]>([])
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -480,6 +488,9 @@ function ItineraryForm({ itinerary, promoters, pdvs, onSubmit, onCancel, loading
 
   const toggleDay = (bit: number) =>
     set('daysOfWeekMask', (form.daysOfWeekMask ^ bit) as number)
+
+  const toggleTemplate = (id: number) =>
+    setSelectedTemplateIds(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id])
 
   useEffect(() => {
     if (debounceRef.current) clearTimeout(debounceRef.current)
@@ -505,6 +516,7 @@ function ItineraryForm({ itinerary, promoters, pdvs, onSubmit, onCancel, loading
       timeOfDay: form.timeOfDay || undefined,
       startDate: form.startDate,
       endDate: form.endDate || undefined,
+      taskTemplateIds: !itinerary && selectedTemplateIds.length > 0 ? selectedTemplateIds : undefined,
     })
   }
 
@@ -592,6 +604,40 @@ function ItineraryForm({ itinerary, promoters, pdvs, onSubmit, onCancel, loading
       {form.daysOfWeekMask !== 0 && form.startDate && preview.length === 0 && (
         <div className="mt-3 px-3 py-2 bg-gray-50 rounded-xl text-xs text-gray-500">
           No se generarán visitas en los próximos 14 días para los días seleccionados.
+        </div>
+      )}
+
+      {/* Task template picker — only on create */}
+      {!itinerary && taskTemplates.length > 0 && (
+        <div className="mt-4">
+          <label className="block text-xs font-medium text-gray-500 mb-2">Tareas del itinerario (opcional)</label>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-40 overflow-y-auto p-1">
+            {taskTemplates.map(tmpl => (
+              <label
+                key={tmpl.id}
+                className={clsx(
+                  'flex items-start gap-2.5 p-2.5 rounded-xl border cursor-pointer transition text-sm',
+                  selectedTemplateIds.includes(tmpl.id)
+                    ? 'border-indigo-300 bg-indigo-50'
+                    : 'border-gray-100 bg-gray-50 hover:border-gray-200'
+                )}
+              >
+                <input
+                  type="checkbox"
+                  checked={selectedTemplateIds.includes(tmpl.id)}
+                  onChange={() => toggleTemplate(tmpl.id)}
+                  className="mt-0.5 w-4 h-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
+                />
+                <div className="min-w-0">
+                  <p className="font-medium text-gray-900 truncate">{tmpl.title}</p>
+                  <p className="text-xs text-gray-400">{TASK_TYPE_LABELS[tmpl.type] ?? tmpl.type}{tmpl.isRequired ? ' · obligatoria' : ''}</p>
+                </div>
+              </label>
+            ))}
+          </div>
+          {selectedTemplateIds.length > 0 && (
+            <p className="text-xs text-indigo-600 mt-1.5">{selectedTemplateIds.length} tarea(s) seleccionada(s) — se asignarán a cada visita generada</p>
+          )}
         </div>
       )}
 

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { getTenants, type Tenant } from '../lib/api'
+import { getTenants, switchTenant, type Tenant } from '../lib/api'
 import { getUser, setAuth, clearAuth } from '../lib/auth'
 import { Building2, Zap, LogOut, ChevronRight, Shield } from 'lucide-react'
 
@@ -9,14 +9,31 @@ export default function SelectEnvironmentPage() {
   const user = getUser()
   const [tenants, setTenants] = useState<Tenant[]>([])
   const [loading, setLoading] = useState(true)
+  const [switching, setSwitching] = useState<number | null>(null)
 
   useEffect(() => {
     getTenants().then(r => setTenants(r.data)).finally(() => setLoading(false))
   }, [])
 
-  const selectTenant = (tenant: Tenant) => {
-    const token = localStorage.getItem('token')!
-    setAuth(token, { ...user!, tenantId: tenant.id, tenantName: tenant.name })
+  const selectTenant = async (tenant: Tenant) => {
+    if (user?.role === 'Director') {
+      setSwitching(tenant.id)
+      try {
+        const res = await switchTenant(tenant.id)
+        setAuth(res.data.accessToken, {
+          id: res.data.id,
+          username: res.data.username,
+          name: res.data.name,
+          role: res.data.role,
+          tenantId: res.data.tenantId,
+          tenantName: res.data.tenantName,
+        })
+      } finally {
+        setSwitching(null)
+      }
+    } else {
+      setAuth(localStorage.getItem('token')!, { ...user!, tenantId: tenant.id, tenantName: tenant.name })
+    }
     navigate('/dashboard')
   }
 
@@ -70,7 +87,8 @@ export default function SelectEnvironmentPage() {
               <button
                 key={tenant.id}
                 onClick={() => selectTenant(tenant)}
-                className="group flex items-center gap-4 p-5 bg-white rounded-2xl border border-gray-200 hover:border-indigo-300 hover:shadow-md hover:shadow-indigo-50 transition-all duration-200 text-left"
+                disabled={switching !== null}
+                className="group flex items-center gap-4 p-5 bg-white rounded-2xl border border-gray-200 hover:border-indigo-300 hover:shadow-md hover:shadow-indigo-50 transition-all duration-200 text-left disabled:opacity-60 disabled:cursor-wait"
               >
                 <div className={`w-12 h-12 ${colors[i % colors.length]} rounded-xl flex items-center justify-center flex-shrink-0`}>
                   <Building2 className="w-6 h-6 text-white" />
@@ -79,7 +97,10 @@ export default function SelectEnvironmentPage() {
                   <p className="font-semibold text-gray-900 truncate">{tenant.name}</p>
                   <p className="text-sm text-gray-400">{tenant.slug}</p>
                 </div>
-                <ChevronRight className="w-5 h-5 text-gray-300 group-hover:text-indigo-400 transition" />
+                {switching === tenant.id
+                  ? <div className="w-5 h-5 border-2 border-indigo-400 border-t-transparent rounded-full animate-spin" />
+                  : <ChevronRight className="w-5 h-5 text-gray-300 group-hover:text-indigo-400 transition" />
+                }
               </button>
             ))}
           </div>

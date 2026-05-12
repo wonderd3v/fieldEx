@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import {
   getExecutedTasks,
@@ -9,6 +9,7 @@ import {
 } from '../lib/api'
 import { ChevronDown, ChevronRight, ClipboardList } from 'lucide-react'
 import { clsx } from 'clsx'
+import AuthedImg from '../components/AuthedImg'
 
 const STATUS_LABELS: Record<string, string> = {
   Completed: 'Completada',
@@ -27,46 +28,6 @@ const TYPE_LABELS: Record<string, string> = {
   Checklist: 'Checklist',
   Numeric: 'Numérico',
   Text: 'Texto',
-}
-
-function AuthedImg({ src, alt }: { src: string; alt: string }) {
-  const [blobUrl, setBlobUrl] = useState<string | null>(null)
-  const blobUrlRef = useRef<string | null>(null)
-
-  useEffect(() => {
-    const token = localStorage.getItem('token')
-    let active = true
-    fetch(src, { headers: { Authorization: `Bearer ${token}` } })
-      .then(r => r.blob())
-      .then(b => {
-        if (active) {
-          const url = URL.createObjectURL(b)
-          blobUrlRef.current = url
-          setBlobUrl(url)
-        }
-      })
-      .catch(() => {})
-    return () => {
-      active = false
-      if (blobUrlRef.current) {
-        URL.revokeObjectURL(blobUrlRef.current)
-        blobUrlRef.current = null
-      }
-    }
-  }, [src])
-
-  if (!blobUrl) {
-    return <div className="w-24 h-24 bg-gray-100 rounded-lg animate-pulse" />
-  }
-
-  return (
-    <img
-      src={blobUrl}
-      alt={alt}
-      className="w-24 h-24 object-cover rounded-lg border border-gray-200 cursor-pointer hover:opacity-90"
-      onClick={() => window.open(blobUrl, '_blank')}
-    />
-  )
 }
 
 function TaskRow({ task }: { task: ExecutedTask }) {
@@ -151,7 +112,13 @@ function TaskRow({ task }: { task: ExecutedTask }) {
               <p className="text-xs font-medium text-gray-500 mb-2">Fotos ({task.photoPaths.length})</p>
               <div className="flex flex-wrap gap-2">
                 {task.photoPaths.map((path, i) => (
-                  <AuthedImg key={path} src={path} alt={`Foto ${i + 1}`} />
+                  <AuthedImg
+                    key={path}
+                    src={path}
+                    alt={`Foto ${i + 1}`}
+                    className="w-24 h-24 object-cover rounded-lg border border-gray-200 cursor-pointer hover:opacity-90"
+                    openOnClick
+                  />
                 ))}
               </div>
             </div>
@@ -194,7 +161,7 @@ export default function ExecutedTasksPage() {
   const promoters = users.filter(u => u.role === 'Promoter')
 
   return (
-    <div className="p-6 max-w-6xl">
+    <div className="p-6">
       <div className="mb-5">
         <h1 className="text-2xl font-bold text-gray-900">Tareas Ejecutadas</h1>
         <p className="text-sm text-gray-500 mt-1">Historial de tareas completadas, aprobadas y rechazadas</p>

@@ -4,6 +4,7 @@ import { useState, useCallback, useMemo } from 'react'
 import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet'
 import L from 'leaflet'
 import { RefreshCw, Wifi, WifiOff } from 'lucide-react'
+import GeoWarningBadge from '../components/GeoWarningBadge'
 import { clsx } from 'clsx'
 import { useMonitorHub, type VisitStatusChangedEvent } from '../hooks/useMonitorHub'
 
@@ -24,6 +25,8 @@ interface MercaderistaState {
   latitude?: number
   longitude?: number
   lastEventAt?: string
+  checkInGeoWarning?: boolean
+  checkInDistanceMeters?: number
 }
 
 const STATUS_CONFIG: Record<MercaderistaStatus, { label: string; color: string; markerColor: string }> = {
@@ -66,6 +69,8 @@ function deriveStatus(user: FieldUser, visits: Visit[], pdvs: Pdv[]): Mercaderis
       latitude: pdv?.latitude,
       longitude: pdv?.longitude,
       lastEventAt: inProgress.checkInAt,
+      checkInGeoWarning: inProgress.checkInGeoWarning,
+      checkInDistanceMeters: inProgress.checkInDistanceMeters,
     }
   }
 
@@ -188,9 +193,12 @@ export default function MonitorPage() {
                       <p className="text-xs text-gray-400 mt-0.5">{timeAgo(m.lastEventAt)}</p>
                     )}
                   </div>
-                  <span className={clsx('flex-shrink-0 text-xs px-2 py-1 rounded-full font-medium', cfg.color)}>
-                    {cfg.label}
-                  </span>
+                  <div className="flex flex-col items-end gap-1">
+                    <span className={clsx('flex-shrink-0 text-xs px-2 py-1 rounded-full font-medium', cfg.color)}>
+                      {cfg.label}
+                    </span>
+                    {m.checkInGeoWarning && <GeoWarningBadge distanceMeters={m.checkInDistanceMeters} />}
+                  </div>
                 </div>
               </div>
             )
@@ -222,9 +230,12 @@ export default function MonitorPage() {
                   <div className="text-sm">
                     <p className="font-semibold">{m.user.name}</p>
                     {m.pdvName && <p className="text-gray-600">{m.pdvName}</p>}
-                    <span className={clsx('inline-block mt-1 text-xs px-2 py-0.5 rounded-full font-medium', cfg.color)}>
-                      {cfg.label}
-                    </span>
+                    <div className="flex items-center gap-1.5 mt-1 flex-wrap">
+                      <span className={clsx('text-xs px-2 py-0.5 rounded-full font-medium', cfg.color)}>
+                        {cfg.label}
+                      </span>
+                      {m.checkInGeoWarning && <GeoWarningBadge distanceMeters={m.checkInDistanceMeters} />}
+                    </div>
                   </div>
                 </Popup>
               </Marker>

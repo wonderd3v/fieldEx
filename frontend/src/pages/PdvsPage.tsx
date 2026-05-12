@@ -357,8 +357,31 @@ function PdvForm({ pdv, onSubmit, onCancel, loading }: {
     longitude: pdv?.longitude?.toString() ?? '',
     status: pdv?.status ?? 'Active',
   })
+  const [geocoding, setGeocoding] = useState(false)
+  const [geoError, setGeoError] = useState('')
 
   const set = (k: string, v: string) => setForm(f => ({ ...f, [k]: v }))
+
+  async function handleGeocode() {
+    const query = [form.address, form.city].filter(Boolean).join(', ')
+    if (!query) return
+    setGeocoding(true)
+    setGeoError('')
+    try {
+      const url = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(query)}&format=json&limit=1`
+      const res = await fetch(url, { headers: { Accept: 'application/json' } })
+      const data = await res.json() as { lat: string; lon: string }[]
+      if (data.length === 0) {
+        setGeoError('No se encontró la dirección. Intenta con más detalle.')
+        return
+      }
+      setForm(f => ({ ...f, latitude: parseFloat(data[0].lat).toFixed(6), longitude: parseFloat(data[0].lon).toFixed(6) }))
+    } catch {
+      setGeoError('Error al buscar coordenadas.')
+    } finally {
+      setGeocoding(false)
+    }
+  }
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -400,9 +423,23 @@ function PdvForm({ pdv, onSubmit, onCancel, loading }: {
         </div>
         <div className="sm:col-span-2">
           <label className="block text-xs font-medium text-gray-500 mb-1">Dirección *</label>
-          <input required value={form.address} onChange={e => set('address', e.target.value)}
-            className="w-full px-3 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
-            placeholder="Av. 27 de Febrero, Santo Domingo" />
+          <div className="flex gap-2">
+            <input required value={form.address} onChange={e => { set('address', e.target.value); setGeoError('') }}
+              className="flex-1 px-3 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              placeholder="Av. 27 de Febrero, Santo Domingo" />
+            <button
+              type="button"
+              onClick={handleGeocode}
+              disabled={geocoding || !form.address}
+              className="flex items-center gap-1.5 px-3 py-2 bg-gray-100 hover:bg-gray-200 disabled:opacity-50 disabled:cursor-not-allowed text-gray-700 rounded-xl text-xs font-medium transition whitespace-nowrap"
+            >
+              {geocoding
+                ? <><div className="w-3.5 h-3.5 border-2 border-gray-400 border-t-transparent rounded-full animate-spin" /> Buscando...</>
+                : <><MapPin size={13} /> Buscar coords</>
+              }
+            </button>
+          </div>
+          {geoError && <p className="mt-1 text-xs text-red-500">{geoError}</p>}
         </div>
         <div>
           <label className="block text-xs font-medium text-gray-500 mb-1">Ciudad</label>

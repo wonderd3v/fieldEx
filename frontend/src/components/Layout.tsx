@@ -3,11 +3,10 @@ import { clearAuth, getUser } from '../lib/auth'
 import { ROLE_LABELS } from '../lib/api'
 import {
   LayoutDashboard, Store, Users, Package, MapPin,
-  Settings, Zap, LogOut, ChevronDown, Activity, Radio, BarChart2, CalendarClock,
+  Settings, Zap, LogOut, Activity, Radio, BarChart2, CalendarClock,
   ListChecks, ClipboardCheck, CheckSquare, Shield,
 } from 'lucide-react'
 import { clsx } from 'clsx'
-import { useState } from 'react'
 
 const NAV = [
   { label: 'Dashboard', icon: LayoutDashboard, to: '/dashboard' },
@@ -27,34 +26,40 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   const location = useLocation()
   const navigate = useNavigate()
   const user = getUser()
-  const [userMenuOpen, setUserMenuOpen] = useState(false)
 
   const logout = () => { clearAuth(); navigate('/login') }
+
+  const initials = user?.name
+    ?.split(' ')
+    .map(n => n[0])
+    .slice(0, 2)
+    .join('')
+    .toUpperCase() ?? '?'
 
   return (
     <div className="flex h-screen bg-gray-50 overflow-hidden">
       {/* Sidebar */}
-      <aside className="w-64 bg-white border-r border-gray-100 flex flex-col flex-shrink-0">
+      <aside className="w-64 bg-slate-900 flex flex-col flex-shrink-0">
         {/* Logo */}
-        <div className="px-6 py-5 border-b border-gray-100">
+        <div className="px-5 py-5 border-b border-slate-800">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 bg-indigo-600 rounded-xl flex items-center justify-center">
+            <div className="w-9 h-9 bg-indigo-600 rounded-xl flex items-center justify-center shadow-lg shadow-indigo-900/50">
               <Zap className="w-5 h-5 text-white" />
             </div>
             <div>
-              <span className="font-bold text-gray-900 text-lg">FieldEx</span>
+              <span className="font-bold text-white text-lg tracking-tight">FieldEx</span>
               <div className="flex items-center gap-1">
-                <Activity className="w-3 h-3 text-emerald-500" />
-                <span className="text-xs text-emerald-600 font-medium">Live</span>
+                <Activity className="w-3 h-3 text-emerald-400" />
+                <span className="text-xs text-emerald-400 font-medium">Live</span>
               </div>
             </div>
           </div>
         </div>
 
         {/* Tenant badge */}
-        <div className="mx-4 mt-4 px-3 py-2 bg-indigo-50 rounded-xl">
-          <p className="text-xs text-indigo-400 font-medium uppercase tracking-wide">Empresa</p>
-          <p className="text-sm font-semibold text-indigo-700 truncate">{user?.tenantName ?? '—'}</p>
+        <div className="mx-4 mt-4 px-3 py-2 bg-slate-800 rounded-xl border border-slate-700/60">
+          <p className="text-xs text-slate-500 font-medium uppercase tracking-wide">Empresa</p>
+          <p className="text-sm font-semibold text-slate-200 truncate">{user?.tenantName ?? '—'}</p>
         </div>
 
         {/* Nav */}
@@ -68,11 +73,11 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                 className={clsx(
                   'flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-150',
                   active
-                    ? 'bg-indigo-600 text-white shadow-md shadow-indigo-200'
-                    : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
+                    ? 'bg-indigo-500 text-white shadow-md shadow-indigo-900/40'
+                    : 'text-slate-400 hover:bg-slate-800 hover:text-white'
                 )}
               >
-                <Icon className="w-4.5 h-4.5 flex-shrink-0" size={18} />
+                <Icon className="flex-shrink-0" size={18} />
                 {label}
               </Link>
             )
@@ -80,38 +85,41 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         </nav>
 
         {/* Bottom */}
-        <div className="p-3 border-t border-gray-100">
-          <Link to="/settings" className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-gray-500 hover:bg-gray-100 hover:text-gray-900 transition">
+        <div className="p-3 border-t border-slate-800">
+          <Link
+            to="/settings"
+            className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:bg-slate-800 hover:text-white transition"
+          >
             <Settings size={18} /> Configuración
           </Link>
           {user?.role === 'Director' && (
-            <Link to="/admin/tenants" className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-indigo-500 hover:bg-indigo-50 hover:text-indigo-700 transition">
+            <Link
+              to="/admin/tenants"
+              className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-indigo-400 hover:bg-slate-800 hover:text-indigo-300 transition"
+            >
               <Shield size={18} /> Administración
             </Link>
           )}
 
-          {/* User menu */}
-          <div className="relative mt-1">
+          {/* User section */}
+          <div className="mt-2 pt-2 border-t border-slate-800">
+            <div className="flex items-center gap-3 px-3 py-2.5">
+              <div className="w-8 h-8 bg-gradient-to-br from-indigo-400 to-purple-500 rounded-lg flex items-center justify-center text-white text-xs font-bold flex-shrink-0 shadow-md">
+                {initials}
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-semibold text-white truncate">{user?.name}</p>
+                <span className="inline-block text-xs bg-slate-700 text-slate-300 rounded-md px-1.5 py-0.5 font-medium leading-tight mt-0.5">
+                  {user?.role ? ROLE_LABELS[user.role] ?? user.role : ''}
+                </span>
+              </div>
+            </div>
             <button
-              onClick={() => setUserMenuOpen(!userMenuOpen)}
-              className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-gray-100 transition"
+              onClick={logout}
+              className="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium text-slate-500 hover:bg-rose-950/60 hover:text-rose-400 transition"
             >
-              <div className="w-7 h-7 bg-gradient-to-br from-indigo-400 to-purple-500 rounded-lg flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
-                {user?.name?.charAt(0).toUpperCase()}
-              </div>
-              <div className="flex-1 text-left min-w-0">
-                <p className="text-sm font-medium text-gray-900 truncate">{user?.name}</p>
-                <p className="text-xs text-gray-400 truncate">{user?.role ? ROLE_LABELS[user.role] ?? user.role : ''}</p>
-              </div>
-              <ChevronDown size={14} className="text-gray-400 flex-shrink-0" />
+              <LogOut size={16} /> Cerrar sesión
             </button>
-            {userMenuOpen && (
-              <div className="absolute bottom-full left-0 w-full mb-1 bg-white rounded-xl shadow-lg border border-gray-100 py-1 z-50">
-                <button onClick={logout} className="w-full flex items-center gap-2 px-4 py-2 text-sm text-red-600 hover:bg-red-50">
-                  <LogOut size={16} /> Cerrar sesión
-                </button>
-              </div>
-            )}
           </div>
         </div>
       </aside>

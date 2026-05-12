@@ -2,6 +2,7 @@ import { useRef } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { uploadTaskPhoto, deleteTaskPhoto, type TaskPhoto } from '../lib/api'
 import { Camera, Trash2 } from 'lucide-react'
+import AuthedImg from './AuthedImg'
 
 interface Props {
   taskId: number
@@ -30,7 +31,7 @@ export default function PhotoUpload({ taskId, visitId, photos, minPhotos, disabl
       <div className="flex flex-wrap gap-2">
         {photos.map(p => (
           <div key={p.id} className="relative group w-16 h-16">
-            <img src={p.url} alt="evidencia" className="w-16 h-16 object-cover rounded border" />
+            <AuthedImg src={p.url} alt="evidencia" className="w-16 h-16 object-cover rounded border" />
             {!disabled && (
               <button type="button" onClick={() => deleteMut.mutate(p.id)}
                 className="absolute top-0 right-0 hidden group-hover:flex bg-red-600 text-white rounded-full p-0.5">

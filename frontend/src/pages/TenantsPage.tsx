@@ -77,6 +77,7 @@ export default function TenantsPage() {
               }}
               onCancel={() => { setShowForm(false); setEditing(null) }}
               loading={createMut.isPending || updateMut.isPending}
+              error={createMut.error || updateMut.error}
             />
           </div>
         )}
@@ -178,6 +179,11 @@ export default function TenantsPage() {
   )
 }
 
+function getApiError(err: unknown): string {
+  const e = err as { response?: { data?: { errors?: { message: string }[] } } }
+  return e?.response?.data?.errors?.[0]?.message ?? 'Error al guardar. Verifica los datos e intenta de nuevo.'
+}
+
 function InfoRow({ label, value }: { label: string; value: string }) {
   return (
     <div>
@@ -187,11 +193,12 @@ function InfoRow({ label, value }: { label: string; value: string }) {
   )
 }
 
-function TenantForm({ tenant, onSubmit, onCancel, loading }: {
+function TenantForm({ tenant, onSubmit, onCancel, loading, error }: {
   tenant: TenantManagement | null
   onSubmit: (data: { name: string; slug: string; maxCheckInDistanceMeters: number }) => void
   onCancel: () => void
   loading: boolean
+  error?: unknown
 }) {
   const [form, setForm] = useState({
     name: tenant?.name ?? '',
@@ -242,6 +249,12 @@ function TenantForm({ tenant, onSubmit, onCancel, loading }: {
           </div>
         )}
       </div>
+
+      {!!error && (
+        <p className="mt-3 text-sm text-red-600 bg-red-50 border border-red-200 rounded-xl px-3 py-2">
+          {getApiError(error)}
+        </p>
+      )}
 
       <div className="flex justify-end gap-2 mt-4">
         <button type="button" onClick={onCancel}

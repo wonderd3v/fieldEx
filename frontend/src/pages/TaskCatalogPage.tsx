@@ -45,7 +45,7 @@ export default function TaskCatalogPage() {
   })
 
   return (
-    <div className="p-6 space-y-5 max-w-4xl">
+    <div className="p-6 space-y-5">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Catálogo de Tareas</h1>

@@ -33,6 +33,9 @@ export const login = (username: string, password: string) =>
 export const getTenants = () =>
   api.get<Tenant[]>('/auth/tenants')
 
+export const switchTenant = (tenantId: number) =>
+  api.post<{ accessToken: string; id: number; username: string; name: string; role: string; tenantId: number; tenantName: string }>('/auth/switch-tenant', { tenantId })
+
 // Tenant management (Director only)
 export const listTenants = () => api.get<TenantManagement[]>('/tenants')
 export const createTenant = (data: { name: string; slug: string }) => api.post<TenantManagement>('/tenants', data)
@@ -54,6 +57,8 @@ export const deletePdv = (id: number) => api.delete(`/pdvs/${id}`)
 // Users
 export const getUsers = () => api.get<FieldUser[]>('/users')
 export const createUser = (data: Partial<FieldUser> & { password: string }) => api.post<FieldUser>('/users', data)
+export const updateUser = (id: number, data: { name: string; email: string; phone?: string; role: string; status: string; supervisorId?: number }) =>
+  api.put(`/users/${id}`, data)
 
 // Products
 export interface CreateProductPayload {
@@ -118,6 +123,7 @@ export interface Visit {
 export interface PendingReviewVisit {
   id: number; userId: number; userName: string; pointOfSaleId: number; pdvName: string
   plannedDate: string; visitStatus: string; tasksAwaitingReview: number; tasksTotal: number
+  checkInGeoWarning?: boolean; checkInDistanceMeters?: number
 }
 // Itineraries
 export const DAY_MASK = { Mon: 1, Tue: 2, Wed: 4, Thu: 8, Fri: 16, Sat: 32, Sun: 64 } as const
@@ -136,6 +142,7 @@ export interface CreateItineraryPayload {
   userId: number; pointOfSaleId: number
   name: string; daysOfWeekMask: number; timeOfDay?: string
   startDate: string; endDate?: string
+  taskTemplateIds?: number[]
 }
 
 export const getItineraries = () => api.get<Itinerary[]>('/itineraries')
@@ -235,9 +242,7 @@ export const rejectVisitTask = (taskId: number, comment: string) =>
 export const uploadTaskPhoto = (taskId: number, file: File) => {
   const form = new FormData()
   form.append('file', file)
-  return api.post<TaskPhoto>(`/visit-tasks/${taskId}/photos`, form, {
-    headers: { 'Content-Type': 'multipart/form-data' },
-  })
+  return api.post<TaskPhoto>(`/visit-tasks/${taskId}/photos`, form)
 }
 
 export const deleteTaskPhoto = (photoId: number) =>

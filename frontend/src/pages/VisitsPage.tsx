@@ -5,14 +5,16 @@ import { useState, useEffect } from 'react'
 import { MapPin, Clock, CheckCircle, AlertCircle, PlayCircle, Calendar, Search, Star, Plus, Pencil, Trash2, X, ChevronDown, XCircle } from 'lucide-react'
 import { clsx } from 'clsx'
 import TaskList from '../components/TaskList'
+import StatusPill from '../components/StatusPill'
+import GeoWarningBadge from '../components/GeoWarningBadge'
 
-const STATUS_CONFIG = {
-  Scheduled:  { label: 'Programada',   color: 'bg-gray-100 text-gray-600',    icon: Calendar },
-  InProgress: { label: 'En progreso',  color: 'bg-sky-100 text-sky-700',      icon: PlayCircle },
-  Completed:  { label: 'Completada',   color: 'bg-emerald-100 text-emerald-700', icon: CheckCircle },
-  Justified:  { label: 'Justificada',  color: 'bg-amber-100 text-amber-700',  icon: AlertCircle },
-  Missed:     { label: 'No realizada', color: 'bg-red-100 text-red-600',      icon: AlertCircle },
-  Cancelled:  { label: 'Cancelada',    color: 'bg-gray-100 text-gray-500',    icon: XCircle },
+const STATUS_ICONS: Record<string, { icon: React.ElementType; iconBg: string; iconColor: string }> = {
+  Scheduled:  { icon: Calendar,    iconBg: 'bg-gray-100',    iconColor: 'text-gray-500' },
+  InProgress: { icon: PlayCircle,  iconBg: 'bg-sky-100',     iconColor: 'text-sky-600' },
+  Completed:  { icon: CheckCircle, iconBg: 'bg-emerald-100', iconColor: 'text-emerald-600' },
+  Justified:  { icon: AlertCircle, iconBg: 'bg-amber-100',   iconColor: 'text-amber-600' },
+  Missed:     { icon: AlertCircle, iconBg: 'bg-rose-100',    iconColor: 'text-rose-600' },
+  Cancelled:  { icon: XCircle,     iconBg: 'bg-gray-100',    iconColor: 'text-gray-400' },
 }
 
 export default function VisitsPage() {
@@ -77,17 +79,33 @@ export default function VisitsPage() {
   }
 
   return (
-    <div className="flex h-full">
-      {/* Main content */}
-      <div className="flex-1 overflow-y-auto p-6 space-y-5">
+    <div className="relative h-full">
+      {/* Main scrollable content */}
+      <div className="h-full overflow-y-auto p-6 space-y-5">
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-2xl font-bold text-gray-900">Visitas</h1>
             <p className="text-gray-500 text-sm">{counts.total} visitas programadas · {counts.completed} completadas</p>
           </div>
           <div className="flex items-center gap-3">
-            <input type="date" value={date} onChange={e => setDate(e.target.value)}
-              className="px-3 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white" />
+            {/* Date quick pill + custom */}
+            <div className="flex items-center gap-1.5 bg-white border border-gray-200 rounded-xl p-1">
+              <button
+                onClick={() => setDate(today)}
+                className={clsx(
+                  'px-3 py-1.5 rounded-lg text-xs font-semibold transition',
+                  date === today ? 'bg-indigo-600 text-white shadow-sm' : 'text-gray-500 hover:bg-gray-100'
+                )}
+              >
+                Hoy
+              </button>
+              <input
+                type="date"
+                value={date}
+                onChange={e => setDate(e.target.value)}
+                className="px-2 py-1.5 text-xs text-gray-600 focus:outline-none bg-transparent cursor-pointer"
+              />
+            </div>
             {canManage && (
               <button
                 onClick={() => { setShowForm(true); setEditing(null) }}
@@ -116,30 +134,43 @@ export default function VisitsPage() {
           />
         )}
 
-        {/* Status pills */}
-        <div className="flex gap-3 flex-wrap">
+        {/* Status filter pills */}
+        <div className="flex gap-2 flex-wrap">
           {[
-            { key: '', label: `Todas (${counts.total})` },
-            { key: 'Completed', label: `Completadas (${counts.completed})` },
+            { key: '',           label: `Todas (${counts.total})` },
+            { key: 'Completed',  label: `Completadas (${counts.completed})` },
             { key: 'InProgress', label: `En progreso (${counts.inProgress})` },
-            { key: 'Scheduled', label: `Pendientes (${counts.pending})` },
-            { key: 'Missed', label: `No realizadas (${counts.missed})` },
+            { key: 'Scheduled',  label: `Pendientes (${counts.pending})` },
+            { key: 'Missed',     label: `No realizadas (${counts.missed})` },
           ].map(({ key, label }) => (
-            <button key={key} onClick={() => setStatusFilter(key)}
-              className={clsx('px-3 py-1.5 rounded-full text-xs font-medium transition',
-                statusFilter === key ? 'bg-indigo-600 text-white' : 'bg-white border border-gray-200 text-gray-600 hover:bg-gray-50')}>
+            <button
+              key={key}
+              onClick={() => setStatusFilter(key)}
+              className={clsx(
+                'px-3 py-1.5 rounded-full text-xs font-medium transition',
+                statusFilter === key
+                  ? 'bg-indigo-600 text-white shadow-sm shadow-indigo-200'
+                  : 'bg-white border border-gray-200 text-gray-600 hover:bg-gray-50'
+              )}
+            >
               {label}
             </button>
           ))}
         </div>
 
-        <div className="relative">
+        {/* Search */}
+        <div className="relative max-w-md">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={16} />
-          <input type="text" placeholder="Buscar por PDV o promotor..."
-            value={search} onChange={e => setSearch(e.target.value)}
-            className="w-full pl-9 pr-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white max-w-md" />
+          <input
+            type="text"
+            placeholder="Buscar por PDV o promotor..."
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+            className="w-full pl-9 pr-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white"
+          />
         </div>
 
+        {/* Visit list */}
         {isLoading ? (
           <div className="space-y-3">
             {[...Array(5)].map((_, i) => <div key={i} className="h-20 bg-gray-100 rounded-xl animate-pulse" />)}
@@ -164,111 +195,150 @@ export default function VisitsPage() {
         )}
       </div>
 
-      {/* Detail panel */}
-      {selected && (
-        <div className="w-80 border-l bg-white p-6 overflow-y-auto flex-shrink-0">
-          <div className="flex items-start justify-between mb-4">
-            <div>
-              <h2 className="font-bold text-gray-900 text-lg leading-tight">{selected.pdvName}</h2>
-              <p className="text-sm text-gray-500 mt-0.5">{selected.pdvAddress}</p>
-            </div>
-          </div>
+      {/* Backdrop */}
+      <div
+        onClick={() => setSelectedId(null)}
+        className={clsx(
+          'fixed inset-0 bg-black/20 backdrop-blur-[2px] z-30 transition-opacity duration-300',
+          selected ? 'opacity-100' : 'opacity-0 pointer-events-none'
+        )}
+      />
 
-          {/* Tab bar */}
-          <div className="flex border-b mb-4">
-            {(['info', 'tareas'] as const).map(tab => (
-              <button
-                key={tab}
-                onClick={() => setActiveTab(tab)}
-                className={clsx(
-                  'px-4 py-2 text-sm font-medium transition border-b-2 -mb-px',
-                  activeTab === tab
-                    ? 'border-indigo-600 text-indigo-600'
-                    : 'border-transparent text-gray-500 hover:text-gray-700'
-                )}
-              >
-                {tab === 'info' ? 'Info' : 'Tareas'}
-              </button>
-            ))}
-          </div>
-
-          {activeTab === 'info' && (
-            <div className="space-y-4">
-              <DetailRow label="Promotor" value={selected.userName} />
-              <DetailRow label="Fecha planificada" value={selected.plannedDate} />
-              <div>
-                <p className="text-xs font-medium text-gray-400 uppercase tracking-wide">Estado</p>
-                <span className={clsx('inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded-full font-medium mt-0.5',
-                  STATUS_CONFIG[selected.status as keyof typeof STATUS_CONFIG]?.color ?? 'bg-gray-100 text-gray-600')}>
-                  {STATUS_CONFIG[selected.status as keyof typeof STATUS_CONFIG]?.label ?? selected.status}
-                </span>
+      {/* Sliding detail panel */}
+      <div className={clsx(
+        'fixed inset-y-0 right-0 w-[420px] bg-white shadow-2xl z-40 flex flex-col',
+        'transition-transform duration-300 ease-in-out',
+        selected ? 'translate-x-0' : 'translate-x-full'
+      )}>
+        {selected && (
+          <>
+            {/* Panel header */}
+            <div className="p-6 border-b border-gray-100 flex-shrink-0">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <h2 className="font-bold text-gray-900 text-lg leading-tight truncate">{selected.pdvName}</h2>
+                  <p className="text-sm text-gray-400 mt-0.5 truncate">{selected.pdvAddress}</p>
+                </div>
+                <button
+                  onClick={() => setSelectedId(null)}
+                  className="p-1.5 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition flex-shrink-0"
+                >
+                  <X size={18} />
+                </button>
               </div>
-              {selected.checkInAt && (
-                <DetailRow label="Check-in" value={new Date(selected.checkInAt).toLocaleTimeString('es-DO', { hour: '2-digit', minute: '2-digit' })} />
-              )}
-              {selected.checkOutAt && (
-                <DetailRow label="Check-out" value={new Date(selected.checkOutAt).toLocaleTimeString('es-DO', { hour: '2-digit', minute: '2-digit' })} />
-              )}
-              {selected.checkInAt && selected.checkOutAt && (
-                <DetailRow
-                  label="Duración"
-                  value={`${Math.round((new Date(selected.checkOutAt).getTime() - new Date(selected.checkInAt).getTime()) / 60000)} min`}
-                />
-              )}
-              {selected.score != null && (
-                <div>
-                  <p className="text-xs font-medium text-gray-400 uppercase tracking-wide">Tienda Perfecta</p>
-                  <div className="flex items-center gap-1 mt-0.5">
-                    <Star size={14} className="text-amber-400 fill-amber-400" />
-                    <span className="text-sm font-bold text-gray-900">{selected.score}%</span>
+
+              {/* Tab bar */}
+              <div className="flex gap-1 mt-4 bg-gray-100 rounded-xl p-1">
+                {(['info', 'tareas'] as const).map(tab => (
+                  <button
+                    key={tab}
+                    onClick={() => setActiveTab(tab)}
+                    className={clsx(
+                      'flex-1 px-3 py-1.5 text-sm font-semibold rounded-lg transition',
+                      activeTab === tab
+                        ? 'bg-white text-gray-900 shadow-sm'
+                        : 'text-gray-500 hover:text-gray-700'
+                    )}
+                  >
+                    {tab === 'info' ? 'Info' : 'Tareas'}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Panel body */}
+            <div className="flex-1 overflow-y-auto p-6">
+              {activeTab === 'info' && (
+                <div className="space-y-5">
+                  <div className="grid grid-cols-2 gap-4">
+                    <DetailRow label="Promotor"        value={selected.userName} />
+                    <DetailRow label="Fecha planificada" value={selected.plannedDate} />
                   </div>
+                  <div>
+                    <p className="text-xs font-medium text-gray-400 uppercase tracking-wide mb-1.5">Estado</p>
+                    <StatusPill status={selected.status} />
+                  </div>
+                  {(selected.checkInAt || selected.checkOutAt) && (
+                    <div className="grid grid-cols-2 gap-4">
+                      {selected.checkInAt && (
+                        <DetailRow
+                          label="Check-in"
+                          value={new Date(selected.checkInAt).toLocaleTimeString('es-DO', { hour: '2-digit', minute: '2-digit' })}
+                        />
+                      )}
+                      {selected.checkOutAt && (
+                        <DetailRow
+                          label="Check-out"
+                          value={new Date(selected.checkOutAt).toLocaleTimeString('es-DO', { hour: '2-digit', minute: '2-digit' })}
+                        />
+                      )}
+                    </div>
+                  )}
+                  {selected.checkInAt && selected.checkOutAt && (
+                    <DetailRow
+                      label="Duración"
+                      value={`${Math.round((new Date(selected.checkOutAt).getTime() - new Date(selected.checkInAt).getTime()) / 60000)} min`}
+                    />
+                  )}
+                  {selected.score != null && (
+                    <div>
+                      <p className="text-xs font-medium text-gray-400 uppercase tracking-wide mb-1.5">Tienda Perfecta</p>
+                      <div className="flex items-center gap-2">
+                        <Star size={16} className="text-amber-400 fill-amber-400" />
+                        <span className="text-xl font-bold text-gray-900 tabular-nums">{selected.score}%</span>
+                      </div>
+                    </div>
+                  )}
+                  {selected.checkInGeoWarning && (
+                    <div>
+                      <p className="text-xs font-medium text-gray-400 uppercase tracking-wide mb-1.5">Alerta de ubicación</p>
+                      <div className="flex items-center gap-2">
+                        <GeoWarningBadge distanceMeters={selected.checkInDistanceMeters} size="md" />
+                        <span className="text-sm text-gray-500">Check-in fuera de zona permitida</span>
+                      </div>
+                    </div>
+                  )}
+                  {selected.notes && (
+                    <div>
+                      <p className="text-xs font-medium text-gray-400 uppercase tracking-wide mb-1.5">Notas</p>
+                      <p className="text-sm text-gray-700 italic bg-gray-50 rounded-xl px-3 py-2.5">"{selected.notes}"</p>
+                    </div>
+                  )}
                 </div>
               )}
-              {selected.notes && (
-                <div>
-                  <p className="text-xs font-medium text-gray-400 uppercase tracking-wide">Notas</p>
-                  <p className="text-sm text-gray-700 mt-0.5 italic">"{selected.notes}"</p>
-                </div>
+
+              {activeTab === 'tareas' && (
+                <TaskList visitId={selected.id} canComplete={canCompleteTask} canReview={canManage} />
               )}
             </div>
-          )}
 
-          {activeTab === 'tareas' && (
-            <TaskList visitId={selected.id} canComplete={canCompleteTask} canReview={canManage} />
-          )}
-
-          {canManage && selected.status === 'Scheduled' && (
-            <>
-              <button
-                onClick={() => { setEditing(selected); setShowForm(false) }}
-                className="mt-6 w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-semibold transition flex items-center justify-center gap-2"
-              >
-                <Pencil size={14} /> Editar visita
-              </button>
-              <button
-                onClick={() => { if (confirm(`¿Cancelar la visita a "${selected.pdvName}"?`)) cancelMut.mutate(selected.id) }}
-                disabled={cancelMut.isPending}
-                className="mt-2 w-full py-2.5 bg-red-50 hover:bg-red-100 text-red-600 rounded-xl text-sm font-medium transition disabled:opacity-50 flex items-center justify-center gap-2"
-              >
-                <Trash2 size={14} /> Cancelar visita
-              </button>
-            </>
-          )}
-
-          <button
-            onClick={() => setSelectedId(null)}
-            className="mt-2 w-full py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-sm font-medium transition"
-          >
-            Cerrar
-          </button>
-        </div>
-      )}
+            {/* Panel footer actions */}
+            {canManage && selected.status === 'Scheduled' && (
+              <div className="p-4 border-t border-gray-100 space-y-2 flex-shrink-0">
+                <button
+                  onClick={() => { setEditing(selected); setShowForm(false) }}
+                  className="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-semibold transition flex items-center justify-center gap-2 shadow-lg shadow-indigo-200"
+                >
+                  <Pencil size={14} /> Editar visita
+                </button>
+                <button
+                  onClick={() => { if (confirm(`¿Cancelar la visita a "${selected.pdvName}"?`)) cancelMut.mutate(selected.id) }}
+                  disabled={cancelMut.isPending}
+                  className="w-full py-2.5 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-xl text-sm font-medium transition disabled:opacity-50 flex items-center justify-center gap-2"
+                >
+                  <Trash2 size={14} /> Cancelar visita
+                </button>
+              </div>
+            )}
+          </>
+        )}
+      </div>
     </div>
   )
 }
 
 function VisitRow({ visit, isSelected, onClick }: { visit: Visit; isSelected: boolean; onClick: () => void }) {
-  const sc = STATUS_CONFIG[visit.status as keyof typeof STATUS_CONFIG] ?? STATUS_CONFIG.Scheduled
+  const sc = STATUS_ICONS[visit.status] ?? STATUS_ICONS.Scheduled
   const Icon = sc.icon
 
   const duration = visit.checkInAt && visit.checkOutAt
@@ -279,39 +349,42 @@ function VisitRow({ visit, isSelected, onClick }: { visit: Visit; isSelected: bo
     <button
       onClick={onClick}
       className={clsx(
-        'w-full text-left bg-white rounded-xl border p-4 hover:shadow-sm transition',
-        isSelected ? 'border-indigo-300 shadow-md shadow-indigo-50' : 'border-gray-100 hover:border-gray-200'
+        'w-full text-left bg-white rounded-2xl border p-4 transition-all duration-150',
+        isSelected
+          ? 'border-l-2 border-l-indigo-500 border-gray-100 bg-indigo-50/40 shadow-sm'
+          : 'border-gray-100 hover:border-gray-200 hover:bg-gray-50 hover:shadow-sm'
       )}
     >
       <div className="flex items-start gap-4">
-        <div className={clsx('w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 mt-0.5', sc.color)}>
-          <Icon size={18} />
+        <div className={clsx('w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 mt-0.5', sc.iconBg)}>
+          <Icon size={18} className={sc.iconColor} />
         </div>
         <div className="flex-1 min-w-0">
           <div className="flex items-start justify-between gap-2">
-            <div>
-              <p className="font-semibold text-gray-900">{visit.pdvName}</p>
-              <p className="text-sm text-gray-500 mt-0.5">{visit.pdvAddress}</p>
+            <div className="min-w-0">
+              <p className="font-semibold text-gray-900 truncate">{visit.pdvName}</p>
+              <p className="text-sm text-gray-400 mt-0.5 truncate">{visit.pdvAddress}</p>
             </div>
-            <span className={clsx('text-xs px-2.5 py-1 rounded-full font-medium flex-shrink-0', sc.color)}>{sc.label}</span>
+            <StatusPill status={visit.status} />
           </div>
           <div className="flex items-center gap-4 mt-2 flex-wrap">
             <span className="text-xs font-medium text-gray-600">{visit.userName}</span>
             {visit.checkInAt && (
               <div className="flex items-center gap-1 text-xs text-gray-400">
-                <Clock size={12} />
-                <span>Entrada: {new Date(visit.checkInAt).toLocaleTimeString('es-DO', { hour: '2-digit', minute: '2-digit' })}</span>
+                <Clock size={11} />
+                <span>{new Date(visit.checkInAt).toLocaleTimeString('es-DO', { hour: '2-digit', minute: '2-digit' })}</span>
               </div>
             )}
-            {duration != null && <span className="text-xs text-gray-400">{duration} min</span>}
+            {duration != null && <span className="text-xs text-gray-400 tabular-nums">{duration} min</span>}
+            {visit.checkInGeoWarning && <GeoWarningBadge distanceMeters={visit.checkInDistanceMeters} />}
             {visit.score != null && (
               <div className="flex items-center gap-1 text-xs">
-                <Star size={12} className="text-amber-400 fill-amber-400" />
-                <span className="font-semibold text-gray-700">{visit.score}%</span>
+                <Star size={11} className="text-amber-400 fill-amber-400" />
+                <span className="font-semibold text-gray-700 tabular-nums">{visit.score}%</span>
               </div>
             )}
           </div>
-          {visit.notes && <p className="text-xs text-gray-400 mt-1.5 italic">"{visit.notes}"</p>}
+          {visit.notes && <p className="text-xs text-gray-400 mt-1.5 italic truncate">"{visit.notes}"</p>}
         </div>
       </div>
     </button>
@@ -322,7 +395,7 @@ function DetailRow({ label, value }: { label: string; value: string }) {
   return (
     <div>
       <p className="text-xs font-medium text-gray-400 uppercase tracking-wide">{label}</p>
-      <p className="text-sm text-gray-900 mt-0.5">{value}</p>
+      <p className="text-sm font-medium text-gray-900 mt-0.5">{value}</p>
     </div>
   )
 }
@@ -370,10 +443,10 @@ function VisitForm({ visit, users, pdvs, taskTemplates, onSubmit, onCancel, load
   const isCreate = visit === null
 
   return (
-    <form onSubmit={handleSubmit} className="bg-white rounded-xl border border-indigo-200 shadow-sm p-5">
+    <form onSubmit={handleSubmit} className="bg-white rounded-2xl border border-indigo-200 shadow-sm p-5">
       <div className="flex items-center justify-between mb-4">
         <h3 className="font-bold text-gray-900">{visit ? 'Editar visita' : 'Nueva visita'}</h3>
-        <button type="button" onClick={onCancel} className="p-1.5 text-gray-400 hover:text-gray-600 rounded-lg">
+        <button type="button" onClick={onCancel} className="p-1.5 text-gray-400 hover:text-gray-600 rounded-lg hover:bg-gray-100 transition">
           <X size={16} />
         </button>
       </div>
