@@ -19,6 +19,11 @@ public record UpdateItineraryPayload(
   int UserId, int PointOfSaleId, int? SurveyId, string Name,
   byte DaysOfWeekMask, string? TimeOfDay, string StartDate, string? EndDate);
 
+public record UpdateItineraryWithTasksPayload(
+  int UserId, int PointOfSaleId, int? SurveyId, string Name,
+  byte DaysOfWeekMask, string? TimeOfDay, string StartDate, string? EndDate,
+  int[]? TaskTemplateIds);
+
 public record PreviewPayload(byte DaysOfWeekMask, string StartDate, string? EndDate);
 
 [Collection("Sequential")]
@@ -199,5 +204,26 @@ public class ItineraryEndpointTests(CustomWebApplicationFactory<Program> factory
     itineraries.ShouldNotBeNull();
     itineraries.ShouldAllBe(i => i.UserId == 3);
     itineraries.ShouldNotContain(i => i.UserId == 4);
+  }
+
+  [Fact]
+  public async Task UpdateItinerary_WithNullTaskTemplateIds_Returns200_AndDoesNotBreak()
+  {
+    await AuthenticateAsync();
+    var itinerary = await CreateItineraryAsync();
+
+    var updatePayload = new UpdateItineraryWithTasksPayload(
+      UserId: 3, PointOfSaleId: 4, SurveyId: null,
+      Name: "Task Diff Test", DaysOfWeekMask: DayMask.Mon,
+      TimeOfDay: null, StartDate: Today, EndDate: null,
+      TaskTemplateIds: null);
+
+    var response = await _client.PutAsJsonAsync($"/api/fieldex/itineraries/{itinerary.Id}", updatePayload);
+    response.StatusCode.ShouldBe(HttpStatusCode.OK);
+
+    var updated = await response.Content.ReadFromJsonAsync<ItineraryTestDto>();
+    updated.ShouldNotBeNull();
+    updated.Name.ShouldBe("Task Diff Test");
+    updated.IsActive.ShouldBeTrue();
   }
 }

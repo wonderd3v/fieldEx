@@ -1,4 +1,7 @@
-﻿using wonderd3v.Infrastructure.Data;
+﻿using Microsoft.Extensions.Configuration;
+using wonderd3v.FunctionalTests.Fakes;
+using wonderd3v.Infrastructure.Data;
+using wonderd3v.Infrastructure.Storage;
 
 namespace wonderd3v.FunctionalTests;
 
@@ -25,29 +28,44 @@ public class CustomWebApplicationFactory<TProgram> : WebApplicationFactory<TProg
 
   protected override void ConfigureWebHost(IWebHostBuilder builder)
   {
-    builder
-        .ConfigureServices(services =>
-        {
-          // Configure test dependencies here
+    builder.ConfigureAppConfiguration(cfg =>
+    {
+      cfg.AddInMemoryCollection(new Dictionary<string, string?>
+      {
+        ["R2:AccountId"]       = "test-account",
+        ["R2:AccessKeyId"]     = "test-key",
+        ["R2:SecretAccessKey"] = "test-secret",
+        ["R2:BucketName"]      = "test-bucket",
+      });
+    });
 
-          //// Remove the app's ApplicationDbContext registration.
-          //var descriptor = services.SingleOrDefault(
-          //d => d.ServiceType ==
-          //    typeof(DbContextOptions<AppDbContext>));
+    builder.ConfigureServices(services =>
+    {
+      // Replace R2PhotoStorage with in-memory implementation for tests
+      var photoStorageDesc = services.SingleOrDefault(d => d.ServiceType == typeof(IPhotoStorage));
+      if (photoStorageDesc != null) services.Remove(photoStorageDesc);
+      services.AddSingleton<IPhotoStorage, InMemoryPhotoStorage>();
 
-          //if (descriptor != null)
-          //{
-          //  services.Remove(descriptor);
-          //}
+      // Configure test dependencies here
 
-          //// This should be set for each individual test run
-          //string inMemoryCollectionName = Guid.NewGuid().ToString();
+      //// Remove the app's ApplicationDbContext registration.
+      //var descriptor = services.SingleOrDefault(
+      //d => d.ServiceType ==
+      //    typeof(DbContextOptions<AppDbContext>));
 
-          //// Add ApplicationDbContext using an in-memory database for testing.
-          //services.AddDbContext<AppDbContext>(options =>
-          //{
-          //  options.UseInMemoryDatabase(inMemoryCollectionName);
-          //});
-        });
+      //if (descriptor != null)
+      //{
+      //  services.Remove(descriptor);
+      //}
+
+      //// This should be set for each individual test run
+      //string inMemoryCollectionName = Guid.NewGuid().ToString();
+
+      //// Add ApplicationDbContext using an in-memory database for testing.
+      //services.AddDbContext<AppDbContext>(options =>
+      //{
+      //  options.UseInMemoryDatabase(inMemoryCollectionName);
+      //});
+    });
   }
 }
