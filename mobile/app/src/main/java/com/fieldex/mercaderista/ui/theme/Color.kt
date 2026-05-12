@@ -1,0 +1,27 @@
+package com.fieldex.mercaderista.ui.theme
+
+import androidx.compose.ui.graphics.Color
+
+val Indigo600 = Color(0xFF4F46E5)
+val Indigo50  = Color(0xFFEEF2FF)
+val Indigo200 = Color(0xFFC7D2FE)
+val Gray50    = Color(0xFFF9FAFB)
+val Gray100   = Color(0xFFF3F4F6)
+val Gray200   = Color(0xFFE5E7EB)
+val Gray400   = Color(0xFF9CA3AF)
+val Gray500   = Color(0xFF6B7280)
+val Gray600   = Color(0xFF4B5563)
+val Gray700   = Color(0xFF374151)
+val Gray900   = Color(0xFF111827)
+val Blue100   = Color(0xFFDBEAFE)
+val Blue700   = Color(0xFF1D4ED8)
+val Green100  = Color(0xFFDCFCE7)
+val Green600  = Color(0xFF16A34A)
+val Green700  = Color(0xFF15803D)
+val Yellow100 = Color(0xFFFEF9C3)
+val Yellow700 = Color(0xFFA16207)
+val Red50     = Color(0xFFFEF2F2)
+val Red100    = Color(0xFFFEE2E2)
+val Red500    = Color(0xFFEF4444)
+val Red600    = Color(0xFFDC2626)
+val Red700    = Color(0xFFB91C1C)
