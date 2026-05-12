@@ -10,3 +10,6 @@ frontend/node_modules/
 frontend/dist/
 /src/
 memory/
+*.sln.DotSettings.user
+swagger_operation_details.json
+files/
