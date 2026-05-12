@@ -12,11 +12,13 @@ public record ItineraryDto(
 
 public record CreateItineraryRequest(
   int UserId, int PointOfSaleId, string Name,
-  byte DaysOfWeekMask, string? TimeOfDay, string StartDate, string? EndDate);
+  byte DaysOfWeekMask, string? TimeOfDay, string StartDate, string? EndDate,
+  int[]? TaskTemplateIds);
 
 public record UpdateItineraryRequest(
   int UserId, int PointOfSaleId, string Name,
-  byte DaysOfWeekMask, string? TimeOfDay, string StartDate, string? EndDate);
+  byte DaysOfWeekMask, string? TimeOfDay, string StartDate, string? EndDate,
+  int[]? TaskTemplateIds);
 
 public record PreviewItineraryRequest(
   byte DaysOfWeekMask, string StartDate, string? EndDate);
@@ -119,6 +121,29 @@ public class CreateItineraryEndpoint(AppDbContext db, IItineraryMaterializer mat
     db.VisitItineraries.Add(itinerary);
     await db.SaveChangesAsync(ct);
 
+    if (req.TaskTemplateIds != null && req.TaskTemplateIds.Length > 0)
+    {
+      var templates = await db.TaskTemplates
+        .Where(t => t.TenantId == tenantId && t.IsActive && req.TaskTemplateIds.Contains(t.Id))
+        .ToListAsync(ct);
+      foreach (var tmpl in templates.OrderBy(t => t.Order))
+      {
+        db.ItineraryTasks.Add(new ItineraryTask
+        {
+          ItineraryId = itinerary.Id,
+          TemplateId = tmpl.Id,
+          Order = tmpl.Order,
+          Type = tmpl.Type,
+          Title = tmpl.Title,
+          Description = tmpl.Description,
+          IsRequired = tmpl.IsRequired,
+          MinPhotos = tmpl.MinPhotos,
+          NumericUnit = tmpl.NumericUnit,
+        });
+      }
+      await db.SaveChangesAsync(ct);
+    }
+
     await materializer.MaterializeAsync(itinerary, ct);
 
     await SendAsync(ItineraryMapper.ToDto(itinerary, user.Name, pdv.Name), 201, ct);
@@ -159,6 +184,43 @@ public class UpdateItineraryEndpoint(AppDbContext db, IItineraryMaterializer mat
     itinerary.StartDate = DateOnly.Parse(req.StartDate);
     itinerary.EndDate = req.EndDate != null ? DateOnly.Parse(req.EndDate) : null;
     itinerary.UpdatedAt = DateTimeOffset.UtcNow;
+
+    if (req.TaskTemplateIds != null)
+    {
+      var existing = await db.ItineraryTasks.Where(t => t.ItineraryId == id).ToListAsync(ct);
+
+      // Remove rows whose TemplateId is known and not in the new list.
+      // Legacy rows (TemplateId == null) are left untouched.
+      var requestedIds = req.TaskTemplateIds.ToHashSet();
+      var toRemove = existing.Where(t => t.TemplateId != null && !requestedIds.Contains(t.TemplateId.Value)).ToList();
+      db.ItineraryTasks.RemoveRange(toRemove);
+
+      // Add rows for template IDs that don't already have a matching ItineraryTask.
+      var existingTemplateIds = existing.Where(t => t.TemplateId != null).Select(t => t.TemplateId!.Value).ToHashSet();
+      var missingIds = requestedIds.Except(existingTemplateIds).ToArray();
+      if (missingIds.Length > 0)
+      {
+        var templates = await db.TaskTemplates
+          .Where(t => t.TenantId == tenantId && t.IsActive && missingIds.Contains(t.Id))
+          .ToListAsync(ct);
+        foreach (var tmpl in templates.OrderBy(t => t.Order))
+        {
+          db.ItineraryTasks.Add(new ItineraryTask
+          {
+            ItineraryId = id,
+            TemplateId = tmpl.Id,
+            Order = tmpl.Order,
+            Type = tmpl.Type,
+            Title = tmpl.Title,
+            Description = tmpl.Description,
+            IsRequired = tmpl.IsRequired,
+            MinPhotos = tmpl.MinPhotos,
+            NumericUnit = tmpl.NumericUnit,
+          });
+        }
+      }
+    }
+
     await db.SaveChangesAsync(ct);
 
     await materializer.MaterializeAsync(itinerary, ct);

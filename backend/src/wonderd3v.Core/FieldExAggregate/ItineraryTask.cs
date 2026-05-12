@@ -4,6 +4,7 @@ public class ItineraryTask : EntityBase
 {
   public int ItineraryId { get; set; }
   public VisitItinerary? Itinerary { get; set; }
+  public int? TemplateId { get; set; }
   public int Order { get; set; }
   public VisitTaskType Type { get; set; }
   public string Title { get; set; } = string.Empty;
