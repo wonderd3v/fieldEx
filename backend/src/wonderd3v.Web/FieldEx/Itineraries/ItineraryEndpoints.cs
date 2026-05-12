@@ -195,7 +195,8 @@ public class UpdateItineraryEndpoint(AppDbContext db, IItineraryMaterializer mat
       var toRemove = existing.Where(t => t.TemplateId != null && !requestedIds.Contains(t.TemplateId.Value)).ToList();
       db.ItineraryTasks.RemoveRange(toRemove);
 
-      // Add rows for template IDs that don't already have a matching ItineraryTask.
+      // existingTemplateIds includes IDs that are pending removal, but toRemove ∩ requestedIds = ∅
+      // so a TemplateId cannot appear in both sets — no phantom re-insert risk.
       var existingTemplateIds = existing.Where(t => t.TemplateId != null).Select(t => t.TemplateId!.Value).ToHashSet();
       var missingIds = requestedIds.Except(existingTemplateIds).ToArray();
       if (missingIds.Length > 0)
